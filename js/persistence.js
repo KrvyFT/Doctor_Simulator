@@ -56,6 +56,10 @@
                 stabilizedCriticals: gameState.stabilizedCriticals,
                 successfulConsults: gameState.successfulConsults,
                 unstablePrognosisCount: gameState.unstablePrognosisCount,
+                completenessScoreDelta: gameState.completenessScoreDelta,
+                completenessRatingDelta: gameState.completenessRatingDelta,
+                returnHospitalCount: gameState.returnHospitalCount,
+                finishedDiagnosesCount: gameState.finishedDiagnosesCount,
                 handoffTips: gameState.handoffTips,
                 totalDeaths: gameState.totalDeaths,
                 overtimeActive: gameState.overtimeActive,
@@ -80,7 +84,8 @@
                 'wrongTreatments', 'deaths', 'leftAgainstAdvice', 'unstableDischarges',
                 'harmfulExtras', 'suboptimalExtras', 'correctDiagnoses',
                 'correctTreatments', 'stabilizedCriticals', 'successfulConsults',
-                'unstablePrognosisCount', 'handoffTips', 'totalDeaths',
+                'unstablePrognosisCount', 'completenessScoreDelta', 'completenessRatingDelta',
+                'returnHospitalCount', 'finishedDiagnosesCount', 'handoffTips', 'totalDeaths',
                 'overtimeActive', 'overtimeMinutes', 'criticalSpawned',
                 'waitingQueue'
             ].forEach(key => {
@@ -106,7 +111,17 @@
                     drugsUsed: patient.drugsUsed || [],
                     devicesUsed: patient.devicesUsed || [],
                     drugsConfirmed: patient.drugsConfirmed === true,
-                    devicesConfirmed: patient.devicesConfirmed === true
+                    devicesConfirmed: patient.devicesConfirmed === true,
+                    consultCompleted: patient.consultCompleted === true,
+                    lastTreatmentHarmfulCount: Number(patient.lastTreatmentHarmfulCount || 0),
+                    lastTreatmentSuboptimalCount: Number(patient.lastTreatmentSuboptimalCount || 0),
+                    completenessScored: patient.completenessScored === true,
+                    completenessScoreDelta: Number(patient.completenessScoreDelta || 0),
+                    completenessRatingDelta: Number(patient.completenessRatingDelta || 0),
+                    lastCompletenessReport: patient.lastCompletenessReport || null,
+                    postDischargeMonitor: patient.postDischargeMonitor || null,
+                    returnCount: Number(patient.returnCount || 0),
+                    isReturned: patient.isReturned === true
                 };
             });
             gameState.usedCaseIds = new Set(run.usedCaseIds || []);

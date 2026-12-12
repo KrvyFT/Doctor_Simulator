@@ -1,7 +1,6 @@
-        function pushNotification(type, patientId, slotKey, text) {
+        function pushNotification(type, patientId, slotKey, text, meta = null) {
             const patient = gameState.patients.find(p => p.uid === patientId);
             const name = patient ? patient.name : '未知患者';
-            const slotLabel = slotKey ? getSlotLabel(slotKey) : '';
             const notif = {
                 id: 'notif_' + Date.now() + '_' + Math.random(),
                 type,
@@ -9,6 +8,7 @@
                 slotKey,
                 name,
                 text,
+                meta,
                 time: formatTime(gameState.gameMinutes),
                 createdAt: Date.now(),
                 autoDismiss: true,
@@ -27,8 +27,10 @@
             const notif = gameState.notifications.find(n => n.id === notifId);
             if (!notif) return;
             let delay = (gameState.settings.notifAutoDismissSec || 8) * 1000;
-            if (notif.type === 'change') {
+            if (notif.type === 'change' || notif.type === 'finish_diag') {
                 delay = Math.max(delay, 12000);
+            } else if (notif.type === 'return_urgent') {
+                delay = Math.max(delay, 15000);
             }
             setTimeout(() => {
                 const n = gameState.notifications.find(nn => nn.id === notifId);
@@ -66,20 +68,68 @@
                 if (idx === 1 && !gameState.extractedNotifId) extraClass = 'notif-stack-1';
                 if (idx === 2 && !gameState.extractedNotifId) extraClass = 'notif-stack-2';
                 if (isExtracted) extraClass = 'extracted';
-                const iconColor = { admit: 'var(--notif-admit)', change: 'var(--notif-change)',
-                    followup: 'var(--notif-followup)', lab: 'var(--notif-lab)' } [n.type] || 'var(--muted)';
-                const tagName = { admit: '新患者入院', change: '患者情况变化', followup: '患者复诊', lab: '检查完毕' } [
-                    n.type
-                ] || n.type;
-                const iconChar = { admit: '入', change: '变', followup: '诊', lab: '检' } [n.type] || '信';
-                html += `<div class="notification-card ${extraClass}" data-notif-id="${n.id}" style="cursor:pointer;">
+                if (n.type === 'return_urgent') extraClass += ' notif-urgent';
+                if (n.type === 'finish_diag') extraClass += ' notif-finish';
+
+                let iconColor = {
+                    admit: 'var(--notif-admit)',
+                    change: 'var(--notif-change)',
+                    followup: 'var(--notif-followup)',
+                    lab: 'var(--notif-lab)',
+                    finish_diag: 'var(--active)',
+                    return_urgent: 'var(--danger)'
+                }[n.type] || 'var(--muted)';
+                if (n.type === 'finish_diag' && n.meta?.report?.gradeLevel) {
+                    const gradeColorMap = {
+                        excellent: 'var(--ok)',
+                        good: 'var(--ok)',
+                        pass: 'var(--active)',
+                        warn: 'var(--warn)',
+                        danger: 'var(--danger)'
+                    };
+                    iconColor = gradeColorMap[n.meta.report.gradeLevel] || iconColor;
+                }
+
+                const tagName = {
+                    admit: '新患者入院',
+                    change: '患者情况变化',
+                    followup: '患者复诊',
+                    lab: '检查完毕',
+                    finish_diag: '诊断结束',
+                    return_urgent: '病情恶化返院'
+                }[n.type] || n.type;
+                const iconChar = {
+                    admit: '入',
+                    change: '变',
+                    followup: '诊',
+                    lab: '检',
+                    finish_diag: '结',
+                    return_urgent: '返'
+                }[n.type] || '信';
+
+                let nameLine = `${escapeHtml(n.name)} · ${escapeHtml(getSlotLabel(n.slotKey))}`;
+                let bodyText = escapeHtml(n.text);
+                if (n.type === 'finish_diag' && n.meta?.report) {
+                    const rep = n.meta.report;
+                    nameLine = `${escapeHtml(n.name)} · 诊断完整性 ${rep.totalScore}分（${escapeHtml(rep.grade)}）`;
+                    const rSign = rep.ratingDelta > 0 ? '+' : '';
+                    const sSign = rep.scoreDelta > 0 ? '+' : '';
+                    bodyText = `已出院 · 当班 ${rSign}${rep.ratingDelta} / 总分 ${sSign}${rep.scoreDelta} · 点击查看明细`;
+                } else if (n.type === 'return_urgent') {
+                    const slotText = n.slotKey === 'waiting' ? '候诊队列' : getSlotLabel(n.slotKey);
+                    nameLine = `${escapeHtml(n.name)} · ${escapeHtml(slotText)}`;
+                    bodyText = `${escapeHtml(n.text)} · 点击立即查看`;
+                }
+
+                const tagClass = n.type === 'return_urgent' ? 'notif-tag notif-tag-urgent' : 'notif-tag';
+                html += `<div class="notification-card ${extraClass}" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(n.type)}" style="cursor:pointer;">
           <div class="notif-icon" style="background:${iconColor};font-size:14px;">${iconChar}</div>
           <div class="notif-body">
-            <span class="notif-tag" style="color:${iconColor};">${tagName}</span>
-            <div class="notif-name">${n.name} · ${getSlotLabel(n.slotKey)}</div>
-            <div class="notif-text">${n.text}</div>
+            <span class="${tagClass}" style="${n.type === 'return_urgent' ? '' : 'color:' + iconColor + ';'}">${tagName}</span>
+            <div class="notif-name">${nameLine}</div>
+            <div class="notif-text">${bodyText}</div>
           </div>
-          <div class="notif-time">${n.time}</div>
+          <div class="notif-time">${escapeHtml(n.time)}</div>
         </div>`;
             });
             if (extra > 0) {
@@ -99,6 +149,19 @@
         function handleNotifClick(notifId) {
             const notif = gameState.notifications.find(n => n.id === notifId);
             if (!notif) return;
+            if (notif.type === 'finish_diag') {
+                const report = notif.meta?.report ||
+                    gameState.patients.find(p => p.uid === notif.patientId)?.lastCompletenessReport;
+                dismissNotification(notifId, false);
+                if (report) {
+                    openCompletenessDetailModal(report);
+                }
+                return;
+            }
+            if (notif.type === 'return_urgent') {
+                dismissNotification(notifId, true);
+                return;
+            }
             if (gameState.extractedNotifId === notifId) {
                 // second click: jump and remove
                 dismissNotification(notifId, true);

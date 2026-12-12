@@ -37,11 +37,17 @@
                 this.tone(520, 0.04, 0.035, 'triangle');
             },
             notification(type) {
+                if (type === 'return_urgent') {
+                    this.tone(360, 0.09, 0.06, 'sawtooth');
+                    setTimeout(() => this.tone(480, 0.11, 0.06, 'sawtooth'), 110);
+                    return;
+                }
                 const frequency = {
                     admit: 660,
                     change: 390,
                     followup: 780,
-                    lab: 520
+                    lab: 520,
+                    finish_diag: 700
                 }[type] || 500;
                 this.tone(frequency, type === 'change' ? 0.09 : 0.06, 0.05, 'sine');
             },

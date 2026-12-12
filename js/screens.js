@@ -168,6 +168,7 @@
               <p>总分：<strong>${score}</strong>（${getDifficultyName(gameState.difficulty)} × ${getDifficultyMultiplier(gameState.difficulty)}${gameState.usedHintsThisShift?' × 0.55 提示局':''}）</p>
               <div class="settle-stars">${starStr}</div>
               <p>班次难度评级：${gameState.shiftRating > 0 ? '+' : ''}${gameState.shiftRating}</p>
+              ${gameState.returnHospitalCount > 0 ? `<p style="color:var(--danger);font-size:12px;">离院后病情恶化返院：${gameState.returnHospitalCount} 人次（总分 -${gameState.returnHospitalCount * 50}）</p>` : ''}
               ${unlockHtml}
             </div>
             ${tipsHtml?'<div style="text-align:left;margin:8px 0;"><h4 style="font-weight:700;font-size:13px;">最容易被忽略</h4><ul style="padding-left:20px;font-size:12px;">'+tipsHtml+'</ul></div>':''}
@@ -266,10 +267,15 @@
             const p = getSelectedPatient();
             let narrativeHtml = '';
             if (p) {
+                const isOutpatientOrER = !!(p.slotKey && p.slotKey.startsWith('op-'));
+                const exitActionBtn = isOutpatientOrER
+                    ? '<button class="btn-secondary btn-finish-diag" id="btnFinishDiagnosis">结束诊断</button>'
+                    : '<button class="btn-secondary" id="btnDischarge" style="color:var(--warn);">办理出院</button>';
                 narrativeHtml = `
           <div class="narrative-meta">
             ${p.critical?'<span class="narrative-pill pill-critical">危重</span>':''}
             ${p.severityTier>=4&&!p.critical?'<span class="narrative-pill pill-severe">病重</span>':''}
+            ${p.isReturned?'<span class="narrative-pill pill-returned">恶化返院</span>':''}
             <span class="narrative-pill pill-info">${p.label}</span>
           </div>
           <div class="narrative-title">${p.name} · ${p.age}岁${p.sex==='male'?'男':'女'}</div>
@@ -288,7 +294,7 @@
             <button class="btn-secondary" id="btnDevice">仪器</button>
             <button class="btn-secondary" id="btnConsult" disabled>会诊</button>
             <button class="btn-ghost" id="btnFullChart">查看完整病历</button>
-            <button class="btn-secondary" id="btnDischarge" style="color:var(--warn);">办理出院</button>
+            ${exitActionBtn}
             <button class="btn-ghost" id="btnTransfer">收治入院/转床</button>
           </div>`;
             } else {
@@ -340,7 +346,14 @@
                 document.getElementById('btnDevice').addEventListener('click', () => openDeviceModal(p.uid));
                 document.getElementById('btnConsult').addEventListener('click', () => openConsultModal(p.uid));
                 document.getElementById('btnFullChart').addEventListener('click', () => openFullChart(p.uid));
-                document.getElementById('btnDischarge').addEventListener('click', () => handleDischarge(p.uid));
+                const btnFinishDiag = document.getElementById('btnFinishDiagnosis');
+                if (btnFinishDiag) {
+                    btnFinishDiag.addEventListener('click', () => handleFinishDiagnosis(p.uid));
+                }
+                const btnDischarge = document.getElementById('btnDischarge');
+                if (btnDischarge) {
+                    btnDischarge.addEventListener('click', () => handleDischarge(p.uid));
+                }
                 document.getElementById('btnTransfer').addEventListener('click', () => handleTransfer(p.uid));
                 if (!p.hasSeenPhysicalExam && document.getElementById('btnPhysicalExam')) {
                     document.getElementById('btnPhysicalExam').addEventListener('click', () => performPhysicalExam(p
@@ -375,6 +388,7 @@
                 '病房' + index + '床';
             let extraClass = `tier-${tier}`;
             if (patient.critical && !patient.stabilized) extraClass += ' critical-flash';
+            if (patient.isReturned) extraClass += ' returned-slot';
             if (isSelected) extraClass += ' selected';
             return `<div class="slot-cell ${extraClass}" data-slot="${slotKey}" title="${patient.name} · ${patient.label}">
         <span class="slot-face">${faceSvg}</span>
@@ -414,6 +428,10 @@
             gameState.stabilizedCriticals = 0;
             gameState.successfulConsults = 0;
             gameState.unstablePrognosisCount = 0;
+            gameState.completenessScoreDelta = 0;
+            gameState.completenessRatingDelta = 0;
+            gameState.returnHospitalCount = 0;
+            gameState.finishedDiagnosesCount = 0;
             gameState.handoffTips = [];
             gameState.usedCaseIds = new Set();
             gameState.scheduledEvents = [];

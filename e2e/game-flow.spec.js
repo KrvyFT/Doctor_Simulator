@@ -94,3 +94,91 @@ test('player can start a shift, treat a patient, and hand off', async ({ page })
 
     expect(pageErrors).toEqual([]);
 });
+
+test('outpatient finish diagnosis scores in real time, shows detail modal, and returns patient if deteriorating within 5 min', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await page.goto('/');
+    await page.evaluate(() => {
+        localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify({
+            version: 1,
+            settings: { hintsEnabled: true, reduceMotion: true }
+        }));
+    });
+    await page.reload();
+
+    await page.locator('#btnCampaign').click();
+    await page.locator('[data-diff="normal"]').click();
+    await page.locator('#btnDiffNext').click();
+    await page.locator('#btnDeptNext').click();
+    await page.locator('#btnStartShift').click();
+
+    // Pick an outpatient slot (op-*)
+    const opSlot = page.locator('.slot-cell[data-slot^="op-"]:not(.empty-slot)').first();
+    await expect(opSlot).toBeVisible();
+    await opSlot.click();
+
+    await expect(page.locator('#btnFinishDiagnosis')).toBeVisible();
+    await expect(page.locator('#btnDischarge')).toHaveCount(0);
+
+    // Do a diagnosis first so we can verify records are retained after return
+    await page.locator('#btnDiag').click();
+    await page.locator('.diag-option:has(.hint-badge)').first().click();
+    await page.locator('#diagConfirm').click();
+
+    const beforeFinish = await page.evaluate(() => {
+        const p = gameState.patients.find(item => item.uid === gameState.selectedPatientId);
+        return { uid: p.uid, name: p.name, minutes: gameState.gameMinutes, diagId: p.diagnosisId };
+    });
+
+    // Click finish diagnosis without treatment -> immediate discharge, 0 time cost, notification appears
+    await page.locator('#btnFinishDiagnosis').click();
+
+    const afterFinish = await page.evaluate((uid) => {
+        const p = gameState.patients.find(item => item.uid === uid);
+        return { status: p?.status, minutes: gameState.gameMinutes, hasMonitor: !!p?.postDischargeMonitor?.active };
+    }, beforeFinish.uid);
+    expect(afterFinish.status).toBe('discharged');
+    expect(afterFinish.minutes).toBe(beforeFinish.minutes);
+    expect(afterFinish.hasMonitor).toBe(true);
+
+    // Click finish_diag notification to open completeness detail modal
+    const finishNotif = page.locator('.notification-card[data-notif-type="finish_diag"]').first();
+    await expect(finishNotif).toBeVisible();
+    await expect(finishNotif).toContainText('诊断结束');
+    await expect(finishNotif).toContainText(beforeFinish.name);
+    await finishNotif.click();
+    await expect(page.locator('#completenessDetailClose')).toBeVisible();
+    await page.locator('#completenessDetailClose').click();
+
+    // Advance 15 minutes -> crosses 5-minute window -> untreated patient deteriorates severely and returns
+    await page.locator('#btnStandby15').click();
+
+    const returnNotif = page.locator('.notification-card[data-notif-type="return_urgent"]').first();
+    await expect(returnNotif).toBeVisible();
+    await expect(returnNotif).toContainText('病情恶化返院');
+    await expect(returnNotif).toContainText(beforeFinish.name);
+
+    // Clicking urgent return notification jumps directly to returned patient with retained diagnosis
+    await returnNotif.click();
+    const returnedState = await page.evaluate((uid) => {
+        const p = gameState.patients.find(item => item.uid === uid);
+        return {
+            selectedId: gameState.selectedPatientId,
+            status: p?.status,
+            slotKey: p?.slotKey,
+            isReturned: p?.isReturned,
+            diagId: p?.diagnosisId,
+            returnHospitalCount: gameState.returnHospitalCount
+        };
+    }, beforeFinish.uid);
+    expect(returnedState.selectedId).toBe(beforeFinish.uid);
+    expect(returnedState.status).toBe('active');
+    expect(returnedState.slotKey?.startsWith('op-')).toBe(true);
+    expect(returnedState.isReturned).toBe(true);
+    expect(returnedState.diagId).toBe(beforeFinish.diagId);
+    expect(returnedState.returnHospitalCount).toBeGreaterThanOrEqual(1);
+
+    expect(pageErrors).toEqual([]);
+});
