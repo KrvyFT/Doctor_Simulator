@@ -83,10 +83,23 @@ python3 -m http.server 8080
 
 | 路径 | 内容 |
 | --- | --- |
-| `index.html` | 界面、班次规则、药品与仪器表 |
+| `index.html` | 页面结构与脚本入口 |
+| `css/styles.css` | 全局样式 |
+| `js/data/catalogs.js` | 科室、药物、仪器、检查与缩写等静态目录 |
+| `js/game-state.js` | 班次与患者运行状态 |
+| `js/game-rules.js` | 难度、时间、病例选择等规则辅助函数 |
+| `js/shift-engine.js` | 时间推进、病情变化、班次结算与事件调度 |
+| `js/patient-flow.js` | 患者接诊、分配、转床、出院与会诊流程 |
+| `js/clinical-actions.js` | 检查、诊断、用药、仪器和治疗操作 |
+| `js/screens.js` | 页面、HUD、设置与界面渲染 |
+| `js/persistence.js` | 活动班次快照与恢复 |
+| `js/scoring.js` | 可独立测试的诊断与治疗结算规则 |
+| `js/` 其他模块 | 患者身份、音效、通知、图鉴与启动入口 |
 | `data/cases.js` | 病例库，挂在 `window.CASES_DATA` 上 |
-| `值班医生模拟器.zip` | 上面两个文件的打包 |
-| `video.mp4`、`audio.wav` | 界面原型录像。`video 2.mp4`、`audio 2.wav` 是相同文件的副本 |
+| `tests/` | 评分回归、模块加载与项目结构测试 |
+| `.github/workflows/ci.yml` | GitHub Actions CI |
+| `值班医生模拟器.zip` | 旧版单文件快照，不含当前拆分结构 |
+| `video.mp4`、`audio.wav` | 界面原型录像；带空格的副本与其内容相同 |
 | `frames/`、`keyframes/`、`lc2/` | 从原型录像抽出的画面，用来对照界面 |
 
 存档键名是 `dutyDoctorSim.save.v1`，放在浏览器 `localStorage`。设置底部可以清空进度、图鉴和设置。
