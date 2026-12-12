@@ -1,9 +1,16 @@
         function calculateShiftRating() {
-            const active = gameState.patients.filter(p => p.status === 'active' && p.slotKey && !p.slotKey.startsWith(
-                'op-') || p.status === 'active');
             const activePatients = gameState.patients.filter(p => p.status === 'active');
+            const mistakePenalty = -6 * gameState.wrongDiagnoses - 5 * gameState.wrongTreatments;
+            const deathPenalty = -18 * gameState.deaths;
+            const unstablePenalty = gameState.unstablePrognosisCount > 0 ? -10 : 0;
+            const consultRelief = Math.min(12, 4 * gameState.successfulConsults);
+            const careBonus = Math.min(15, 5 * gameState.stabilizedCriticals);
+            const completenessAdjustment = Number(gameState.completenessRatingDelta || 0);
+            const returnPenalty = -10 * Number(gameState.returnHospitalCount || 0);
             if (activePatients.length === 0) {
-                gameState.shiftRating = Math.max(-100, Math.min(100, 100 + gameState.ratingModifier || 0));
+                const rawEmpty = 100 + mistakePenalty + deathPenalty + unstablePenalty +
+                    consultRelief + careBonus + completenessAdjustment + returnPenalty;
+                gameState.shiftRating = Math.max(-100, Math.min(100, Math.round(rawEmpty)));
                 return gameState.shiftRating;
             }
             const avgComplexity = activePatients.reduce((sum, p) => sum + (p.complexity || 0), 0) / activePatients
@@ -11,13 +18,8 @@
             const occupancy = Math.min(1, activePatients.length / gameState.slotCap);
             const load = avgComplexity * (0.55 + 0.45 * occupancy);
             const timePressure = -Math.floor(occupancy * 15);
-            const mistakePenalty = -6 * gameState.wrongDiagnoses - 5 * gameState.wrongTreatments;
-            const deathPenalty = -18 * gameState.deaths;
-            const unstablePenalty = gameState.unstablePrognosisCount > 0 ? -10 : 0;
-            const consultRelief = Math.min(12, 4 * gameState.successfulConsults);
-            const careBonus = Math.min(15, 5 * gameState.stabilizedCriticals);
             const raw = 100 + load + timePressure + mistakePenalty + deathPenalty + unstablePenalty + consultRelief +
-                careBonus;
+                careBonus + completenessAdjustment + returnPenalty;
             gameState.shiftRating = Math.max(-100, Math.min(100, Math.round(raw)));
             return gameState.shiftRating;
         }
@@ -100,6 +102,24 @@
 
         function tickPatients(delta) {
             gameState.patients.forEach(p => {
+                if (p.status === 'discharged') {
+                    if (p.postDischargeMonitor && p.postDischargeMonitor.active && delta > 0) {
+                        const monitorDelta = Math.max(
+                            0,
+                            Math.min(delta, gameState.gameMinutes - (p.postDischargeMonitor.dischargedAt ?? gameState.gameMinutes))
+                        );
+                        if (monitorDelta > 0) {
+                            const outcome = GameScoring.advancePostDischargeMonitor(
+                                p.postDischargeMonitor,
+                                monitorDelta
+                            );
+                            if (outcome.triggered) {
+                                returnDischargedPatientToHospital(p, p.postDischargeMonitor);
+                            }
+                        }
+                    }
+                    return;
+                }
                 const patientDelta = Math.max(0, Math.min(delta, gameState.gameMinutes - (p.spawnMinutes ?? gameState.startMinutes)));
                 if (p.status === 'waiting') {
                     p.waitTimer = (p.waitTimer || 0) + patientDelta;
@@ -272,6 +292,8 @@
                 30 * gameState.unstableDischarges -
                 30 * gameState.harmfulExtras -
                 10 * gameState.suboptimalExtras +
+                Number(gameState.completenessScoreDelta || 0) -
+                50 * Number(gameState.returnHospitalCount || 0) +
                 Math.floor(gameState.shiftRating || 0);
             let multiplier = getDifficultyMultiplier(gameState.difficulty);
             if (gameState.usedHintsThisShift || gameState.runFlags.usedHints) {

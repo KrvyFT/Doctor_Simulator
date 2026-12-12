@@ -192,6 +192,16 @@
                 hasSeenPhysicalExam: false,
                 treatOutcome: null,
                 treatmentResolved: false,
+                consultCompleted: false,
+                lastTreatmentHarmfulCount: 0,
+                lastTreatmentSuboptimalCount: 0,
+                completenessScored: false,
+                completenessScoreDelta: 0,
+                completenessRatingDelta: 0,
+                lastCompletenessReport: null,
+                postDischargeMonitor: null,
+                returnCount: 0,
+                isReturned: false,
                 followupDone: false,
                 isFollowup: false
             };
@@ -241,6 +251,12 @@
 
         function spawnFollowup(snapshot) {
             if (!snapshot || gameState.overtimeActive) return;
+            if (snapshot.sourceUid) {
+                const existing = gameState.patients.find(p =>
+                    p.uid === snapshot.sourceUid && (p.status === 'active' || p.status === 'waiting')
+                );
+                if (existing) return;
+            }
             const baseCaseId = snapshot.baseCaseId || String(snapshot.caseId || '').split('__')[0];
             const caseData = getCaseById(baseCaseId);
             if (!caseData) return;
@@ -301,13 +317,12 @@
             renderHUD();
         }
 
-        function handleDischarge(patientId) {
-            const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p || p.status !== 'active') return;
-            const unstableFaceIds = ['F3', 'F4', 'F5', 'F6', 'F7'];
-            const isUnstable = unstableFaceIds.includes(p.faceId) ||
-                (p.faceId === 'F8' && !p.stabilized);
+        function scheduleLegacyFollowupIfNeeded(p, isUnstable) {
+            if (gameState.overtimeActive) return;
+            const probability = isUnstable ? 0.15 : 0.05;
+            if (Math.random() >= probability) return;
             const snapshot = {
+                sourceUid: p.uid,
                 name: p.name,
                 age: p.age,
                 sex: p.sex,
@@ -319,24 +334,203 @@
                 severityTier: p.severityTier,
                 critical: p.critical
             };
+            const midpoint = gameState.startMinutes +
+                Math.floor((gameState.endMinutes - gameState.startMinutes) / 2);
+            const latest = gameState.endMinutes - 30;
+            const earliest = Math.max(midpoint, gameState.gameMinutes + 5);
+            if (earliest < latest) {
+                const atMinutes = Math.floor(earliest + Math.random() * (latest - earliest));
+                addScheduledEvent('followup', atMinutes, { snapshot });
+            }
+        }
+
+        function findReturnSlot() {
+            const opCount = gameState.shiftType === 'night' ? 2 : 6;
+            for (let i = 1; i <= opCount; i++) {
+                const key = 'op-' + String(i).padStart(2, '0');
+                if (!gameState.patients.some(p => p.slotKey === key && p.status === 'active')) return key;
+            }
+            for (let i = 1; i <= 6; i++) {
+                const key = 'wd-' + String(i).padStart(2, '0');
+                if (!gameState.patients.some(p => p.slotKey === key && p.status === 'active')) return key;
+            }
+            return null;
+        }
+
+        function returnDischargedPatientToHospital(p, monitor) {
+            if (!p || p.status !== 'discharged') return;
+            const freeSlot = findReturnSlot();
+            const prevComplexity = Number(monitor?.baselineComplexity ?? p.complexity ?? -20);
+            const nextComplexity = Math.max(-100, Math.min(prevComplexity - 4, Number(monitor?.currentComplexity ?? prevComplexity - 10)));
+            p.complexity = nextComplexity;
+            p.severityTier = Math.max(
+                getSeverityTier(nextComplexity),
+                Number(monitor?.currentSeverityTier ?? getSeverityTier(nextComplexity))
+            );
+            if (monitor?.currentCritical || p.severityTier >= 5) {
+                p.critical = true;
+                p.stabilized = false;
+                p.deathCountdown = getDeathCountdown(gameState.difficulty);
+                p.countdownNotified = false;
+            } else {
+                p.stabilized = false;
+                p.unstable = true;
+            }
+            if (p.caseData?.faceProgression?.length) {
+                const fp = p.caseData.faceProgression;
+                p.faceId = p.severityTier >= 4 ? (fp[0] || 'F6') : (fp[1] || fp[0] || getDisplayFace(null, p.severityTier));
+            } else {
+                p.faceId = getDisplayFace(null, p.severityTier);
+            }
+            p.slotKey = freeSlot;
+            p.status = freeSlot ? 'active' : 'waiting';
+            p.isReturned = true;
+            p.returnCount = (p.returnCount || 0) + 1;
+            p.spawnMinutes = gameState.gameMinutes;
+            p.waitTimer = 0;
+            p.deteriorationTimer = p.critical ? 35 : 45;
+            if (!freeSlot && !gameState.waitingQueue.includes(p.uid)) {
+                gameState.waitingQueue.push(p.uid);
+            }
+            gameState.returnHospitalCount = (gameState.returnHospitalCount || 0) + 1;
+            calculateShiftRating();
+            updateShiftRatingDisplay();
+            calculateScore();
+            pushNotification(
+                'return_urgent',
+                p.uid,
+                freeSlot || 'waiting',
+                '病情恶化返院（复杂度 ' + prevComplexity + ' → ' + p.complexity + '）',
+                {
+                    prevComplexity,
+                    currentComplexity: p.complexity,
+                    reason: monitor?.triggerReason || '离院后短时间内病情恶化',
+                    returnCount: p.returnCount
+                }
+            );
+        }
+
+        function handleFinishDiagnosis(patientId) {
+            const p = gameState.patients.find(pp => pp.uid === patientId);
+            if (!p || p.status !== 'active') return;
+            const isOutpatientOrER = !!(p.slotKey && p.slotKey.startsWith('op-'));
+            if (!isOutpatientOrER) {
+                handleDischarge(patientId);
+                return;
+            }
+            const report = GameScoring.evaluateDiagnosisCompleteness(p, {
+                department: gameState.department,
+                isOutpatientOrER: true
+            });
+            GameScoring.applyCompletenessScore(p, gameState, report);
+            gameState.finishedDiagnosesCount = (gameState.finishedDiagnosesCount || 0) + 1;
+
+            const unstableFaceIds = ['F3', 'F4', 'F5', 'F6', 'F7'];
+            const isUnstable = unstableFaceIds.includes(p.faceId) ||
+                (p.faceId === 'F8' && !p.stabilized) ||
+                (p.critical && !p.stabilized) ||
+                !GameScoring.isTreatmentResolved(p);
+
+            const dischargedFrom = p.slotKey;
+            p.status = 'discharged';
+            p.slotKey = null;
+            p.postDischargeMonitor = GameScoring.createPostDischargeMonitor(p, {
+                nowMinutes: gameState.gameMinutes,
+                deteriorationMultiplier: getDeteriorationMultiplier(gameState.difficulty),
+                source: 'finish_diagnosis',
+                isOutpatientOrER: true
+            });
+
+            calculateShiftRating();
+            updateShiftRatingDisplay();
+            calculateScore();
+
+            const ratingSign = report.ratingDelta > 0 ? '+' : '';
+            const scoreSign = report.scoreDelta > 0 ? '+' : '';
+            const deltaText = (report.ratingDelta !== 0 || report.scoreDelta !== 0)
+                ? `当班评分 ${ratingSign}${report.ratingDelta} / 总分 ${scoreSign}${report.scoreDelta}`
+                : '当班评分 ±0 / 总分 ±0';
+            pushNotification(
+                'finish_diag',
+                p.uid,
+                dischargedFrom || '已出院',
+                `诊断完整性 ${report.totalScore}分（${report.grade}）· ${deltaText} · 点击查看明细`,
+                { report }
+            );
+
+            scheduleLegacyFollowupIfNeeded(p, isUnstable);
+            saveGame();
+            renderHUD();
+        }
+
+        function openCompletenessDetailModal(report) {
+            if (!report) return;
+            const ratingSign = report.ratingDelta > 0 ? '+' : '';
+            const scoreSign = report.scoreDelta > 0 ? '+' : '';
+            const gradeClass = `completeness-grade-${report.gradeLevel || 'pass'}`;
+            const breakdownHtml = (report.breakdown || []).map(item => `
+                <div class="completeness-row">
+                    <div class="completeness-row-head">
+                        <span class="completeness-row-title">${escapeHtml(item.label)}</span>
+                        <span class="completeness-row-score">${item.score} / ${item.max}</span>
+                    </div>
+                    <div class="completeness-row-detail">${escapeHtml(item.detail)}</div>
+                </div>
+            `).join('');
+            const penaltiesHtml = (report.penalties && report.penalties.length > 0)
+                ? `<div class="completeness-penalties">
+                    <h4>额外扣分项</h4>
+                    ${report.penalties.map(pen => `<div class="completeness-penalty-item"><span>${escapeHtml(pen.reason)}</span><span>-${pen.points} 分</span></div>`).join('')}
+                </div>`
+                : '';
+
+            showModalHTML(`
+                <div class="modal-header">
+                    <h2>诊断完整性明细 · ${escapeHtml(report.patientName)}</h2>
+                    <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="completeness-summary ${gradeClass}">
+                        <div class="completeness-score-num">${report.totalScore}<span>分</span></div>
+                        <div class="completeness-summary-meta">
+                            <div class="completeness-grade-badge">${escapeHtml(report.grade)}</div>
+                            <div class="completeness-impact">当班评分 ${ratingSign}${report.ratingDelta} · 总分 ${scoreSign}${report.scoreDelta}</div>
+                        </div>
+                    </div>
+                    <div class="completeness-list">${breakdownHtml}</div>
+                    ${penaltiesHtml}
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-primary" id="completenessDetailClose">知道了</button>
+                </div>
+            `);
+            document.getElementById('modalClose')?.addEventListener('click', closeModal);
+            document.getElementById('completenessDetailClose')?.addEventListener('click', closeModal);
+        }
+
+        function handleDischarge(patientId) {
+            const p = gameState.patients.find(pp => pp.uid === patientId);
+            if (!p || p.status !== 'active') return;
+            const unstableFaceIds = ['F3', 'F4', 'F5', 'F6', 'F7'];
+            const isUnstable = unstableFaceIds.includes(p.faceId) ||
+                (p.faceId === 'F8' && !p.stabilized);
             p.status = 'discharged';
             const dischargedFrom = p.slotKey;
             p.slotKey = null;
+            p.postDischargeMonitor = GameScoring.createPostDischargeMonitor(p, {
+                nowMinutes: gameState.gameMinutes,
+                deteriorationMultiplier: getDeteriorationMultiplier(gameState.difficulty),
+                source: 'discharge',
+                isOutpatientOrER: false
+            });
             if (isUnstable) {
                 gameState.unstableDischarges++;
                 gameState.score = Math.max(0, (gameState.score || 0) - 30);
             }
+            calculateShiftRating();
+            updateShiftRatingDisplay();
             pushNotification('followup', p.uid, dischargedFrom || '已出院', p.name + ' 已办理出院');
-            if (!gameState.overtimeActive && (isUnstable ? Math.random() < 0.15 : Math.random() < 0.05)) {
-                const midpoint = gameState.startMinutes +
-                    Math.floor((gameState.endMinutes - gameState.startMinutes) / 2);
-                const latest = gameState.endMinutes - 30;
-                const earliest = Math.max(midpoint, gameState.gameMinutes + 5);
-                if (earliest < latest) {
-                    const atMinutes = Math.floor(earliest + Math.random() * (latest - earliest));
-                    addScheduledEvent('followup', atMinutes, { snapshot });
-                }
-            }
+            scheduleLegacyFollowupIfNeeded(p, isUnstable);
             saveGame();
             renderHUD();
         }

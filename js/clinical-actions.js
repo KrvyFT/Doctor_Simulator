@@ -185,6 +185,7 @@
                     const timeCost = gameState.shiftType === 'night' ? 25 : 20;
                     if (deptId === correctDept) {
                         gameState.successfulConsults++;
+                        p.consultCompleted = true;
                         p.stabilized = p.stabilized || true;
                         pushNotification('followup', p.uid, p.slotKey, '会诊成功：' + getDeptName(deptId));
                     } else {
@@ -521,20 +522,25 @@
                 }
                 p.treatOutcome = 'improved';
                 // count harmful extras
+                let harmfulCount = 0;
                 p.drugsUsed.forEach(did => {
                     if (decoyDrugIds.includes(did)) {
                         gameState.harmfulExtras++;
+                        harmfulCount++;
                     }
                 });
                 p.devicesUsed.forEach(did => {
                     if ((p.caseData.decoyDeviceIds || []).includes(did)) {
                         gameState.harmfulExtras++;
+                        harmfulCount++;
                     }
                 });
                 // suboptimal extras
                 const suboptimalDrugs = p.drugsUsed.filter(did => !correctDrugIds.includes(did) && !decoyDrugIds
                     .includes(did) && did !== 'no_drug');
                 gameState.suboptimalExtras += suboptimalDrugs.length;
+                p.lastTreatmentHarmfulCount = harmfulCount;
+                p.lastTreatmentSuboptimalCount = suboptimalDrugs.length;
                 // reduce complexity
                 p.complexity = Math.min(p.complexity || 0, p.complexity + 20);
                 p.severityTier = Math.max(0, p.severityTier - 1);
@@ -545,9 +551,15 @@
                 if (allCorrectSelected) {
                     GameScoring.recordTreatmentSuccess(p, gameState);
                     p.treatOutcome = 'stable';
+                    let harmfulCount = 0;
                     p.drugsUsed.forEach(did => {
-                        if (decoyDrugIds.includes(did)) gameState.harmfulExtras++;
+                        if (decoyDrugIds.includes(did)) {
+                            gameState.harmfulExtras++;
+                            harmfulCount++;
+                        }
                     });
+                    p.lastTreatmentHarmfulCount = harmfulCount;
+                    p.lastTreatmentSuboptimalCount = 0;
                     p.complexity = Math.max(-100, p.complexity + 5);
                 } else {
                     gameState.wrongTreatments++;
