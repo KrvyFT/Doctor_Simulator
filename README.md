@@ -16,7 +16,7 @@ python3 -m http.server 8080
 
 浏览器打开 [http://localhost:8080](http://localhost:8080)。
 
-`index.html` 会加载同目录的 `data/cases.js`。请从仓库根目录打开页面；只拷走 `index.html` 时，主菜单会提示病例数据加载失败。`值班医生模拟器.zip` 里是同一份 `index.html` 和 `data/cases.js`。
+`index.html` 会加载 `css/styles.css`、`js/scoring.js`、`js/game.js` 和 `data/cases.js`。请从仓库根目录启动本地服务器；只拷走 `index.html` 时，游戏无法正常加载。根目录的 `值班医生模拟器.zip` 是旧版单文件快照，不包含本次拆分后的目录结构。
 
 ## 一局怎么进行
 
@@ -96,3 +96,15 @@ python3 -m http.server 8080
 本项目只用于教学演练。病例、用药、仪器和时限都做了简化，不能替代临床判断、诊疗指南或真实医嘱。
 
 代码按仓库中的 [MIT 许可证](LICENSE) 分发。
+
+
+## 开发检查
+
+项目不需要前端构建工具。使用 Node.js 20 或更新版本运行：
+
+```bash
+npm test
+npm run check
+```
+
+GitHub Actions 会在推送、Pull Request 和手动触发时运行相同检查。
