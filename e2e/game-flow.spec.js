@@ -6,14 +6,14 @@ test('player can start a shift, treat a patient, and hand off', async ({ page })
 
     // Enable in-game hints so the test can choose case-authored correct options
     // through the same visible controls a player uses.
-    await page.addInitScript(() => {
+    await page.goto('/');
+    await page.evaluate(() => {
         localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify({
             version: 1,
             settings: { hintsEnabled: true, reduceMotion: true }
         }));
     });
-
-    await page.goto('/');
+    await page.reload();
     await expect(page).toHaveTitle('值班医生模拟器');
     await expect(page.locator('#btnCampaign')).toBeEnabled();
 
