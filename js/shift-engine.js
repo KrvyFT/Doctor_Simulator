@@ -1,0 +1,330 @@
+        function calculateShiftRating() {
+            const active = gameState.patients.filter(p => p.status === 'active' && p.slotKey && !p.slotKey.startsWith(
+                'op-') || p.status === 'active');
+            const activePatients = gameState.patients.filter(p => p.status === 'active');
+            if (activePatients.length === 0) {
+                gameState.shiftRating = Math.max(-100, Math.min(100, 100 + gameState.ratingModifier || 0));
+                return gameState.shiftRating;
+            }
+            const avgComplexity = activePatients.reduce((sum, p) => sum + (p.complexity || 0), 0) / activePatients
+                .length;
+            const occupancy = Math.min(1, activePatients.length / gameState.slotCap);
+            const load = avgComplexity * (0.55 + 0.45 * occupancy);
+            const timePressure = -Math.floor(occupancy * 15);
+            const mistakePenalty = -6 * gameState.wrongDiagnoses - 5 * gameState.wrongTreatments;
+            const deathPenalty = -18 * gameState.deaths;
+            const unstablePenalty = gameState.unstablePrognosisCount > 0 ? -10 : 0;
+            const consultRelief = Math.min(12, 4 * gameState.successfulConsults);
+            const careBonus = Math.min(15, 5 * gameState.stabilizedCriticals);
+            const raw = 100 + load + timePressure + mistakePenalty + deathPenalty + unstablePenalty + consultRelief +
+                careBonus;
+            gameState.shiftRating = Math.max(-100, Math.min(100, Math.round(raw)));
+            return gameState.shiftRating;
+        }
+
+        function updateShiftRatingDisplay() {
+            const rating = gameState.shiftRating ?? 100;
+            const percent = ((100 - rating) / 200) * 100;
+            const pointer = document.getElementById('ratingPointer');
+            if (pointer) {
+                pointer.style.transform = `translateX(${percent}%)`;
+            }
+            const label = document.getElementById('ratingCurrent');
+            if (label) {
+                label.textContent = `当前 ${rating > 0 ? '+' : ''}${rating}`;
+            }
+        }
+
+        // ========== TIME & PATIENT PROGRESSION ==========
+        function advanceTime(deltaMinutes, actionType) {
+            const diff = gameState.difficulty;
+            const multi = getTimeMultiplier(diff);
+            const adjustedDelta = Math.ceil((deltaMinutes * multi) / 5) * 5;
+            const oldMinutes = gameState.gameMinutes;
+            let newMinutes = oldMinutes + adjustedDelta;
+
+            // check overtime
+            if (gameState.overtimeActive) {
+                const overtimeLimit = gameState.endMinutes + 60;
+                if (newMinutes > overtimeLimit) newMinutes = overtimeLimit;
+            } else {
+                if (newMinutes >= gameState.endMinutes) {
+                    // check if critical unstable -> overtime
+                    const criticalUnstable = gameState.patients.some(p => p.status === 'active' && p.critical &&
+                        !p.stabilized);
+                    if (criticalUnstable && actionType !== 'standby') {
+                        gameState.overtimeActive = true;
+                        gameState.overtimeMinutes = Math.min(60, newMinutes - gameState.endMinutes);
+                        newMinutes = gameState.endMinutes;
+                    } else {
+                        newMinutes = gameState.endMinutes;
+                    }
+                }
+            }
+            const actualDelta = newMinutes - oldMinutes;
+            gameState.gameMinutes = newMinutes;
+
+            processScheduledEvents();
+
+            // tick patients
+            tickPatients(actualDelta);
+            calculateShiftRating();
+            updateShiftRatingDisplay();
+            renderHUD();
+            renderNotifications();
+
+            // check end of shift
+            if (gameState.gameMinutes >= gameState.endMinutes && !gameState.overtimeActive) {
+                const criticalUnstable = gameState.patients.some(p => p.status === 'active' && p.critical && !p
+                    .stabilized);
+                if (criticalUnstable) {
+                    gameState.overtimeActive = true;
+                    pushNotification('change', null, null, '已进入加班：仍有危重患者在抢救');
+                } else {
+                    endShift();
+                }
+            } else if (gameState.overtimeActive && gameState.gameMinutes >= gameState.endMinutes + 60) {
+                // overtime over
+                const criticalUnstable = gameState.patients.some(p => p.status === 'active' && p.critical && !p
+                    .stabilized);
+                if (criticalUnstable) {
+                    gameState.unstablePrognosisCount++;
+                }
+                endShift();
+            }
+
+            // check deaths
+            checkDeathsAndFailures();
+            if (gameState.screen === 'game') saveGame();
+        }
+
+        function tickPatients(delta) {
+            gameState.patients.forEach(p => {
+                const patientDelta = Math.max(0, Math.min(delta, gameState.gameMinutes - (p.spawnMinutes ?? gameState.startMinutes)));
+                if (p.status === 'waiting') {
+                    p.waitTimer = (p.waitTimer || 0) + patientDelta;
+                    if (p.waitTimer > 30 && !p.critical && p.severityTier < 3 && Math.random() < 0.18) {
+                        p.status = 'discharged_ama';
+                        p.slotKey = null;
+                        gameState.leftAgainstAdvice++;
+                        pushNotification('change', p.uid, null, p.name + ' 候诊超时离院');
+                    }
+                    return;
+                }
+                if (p.status !== 'active') return;
+
+                if (!p.critical && p.caseData?.canBecomeCritical && !p.stabilized && !p.criticalPrevented) {
+                    const factor = getDeteriorationMultiplier(gameState.difficulty) *
+                        (p.treatOutcome === 'worsened' ? 1.6 : 1) *
+                        (p.diagnosisCorrect === false ? 1.25 : 1);
+                    p.criticalProgressionTimer = (p.criticalProgressionTimer ??
+                        Math.max(20, (p.caseData.deteriorationInterval || 50) * 0.8)) - patientDelta * factor;
+                    if (p.criticalProgressionTimer <= 0) {
+                        p.critical = true;
+                        p.severityTier = 5;
+                        p.complexity = Math.max(-100, Math.min(-91, (p.complexity || -75) - 12));
+                        p.faceId = 'F6';
+                        p.deathCountdown = getDeathCountdown(gameState.difficulty);
+                        p.countdownNotified = false;
+                        pushNotification('change', p.uid, p.slotKey, p.label + ' 已转为危重，需立即处理');
+                    }
+                }
+
+                // deterioration
+                if (p.critical || p.unstable) {
+                    p.deteriorationTimer = (p.deteriorationTimer || 50) - patientDelta * getDeteriorationMultiplier(gameState
+                        .difficulty);
+                    if (p.deteriorationTimer <= 0) {
+                        p.deteriorationTimer = (p.critical ? 35 : 50) / Math.max(0.5, getDeteriorationMultiplier(
+                            gameState.difficulty));
+                        if (p.severityTier < 5) {
+                            p.severityTier = Math.min(5, p.severityTier + 1);
+                            p.complexity = Math.max(-100, (p.complexity || 0) + (p.caseData
+                                ?.deteriorationStep || -12));
+                            if (p.caseData?.faceProgression) {
+                                const fp = p.caseData.faceProgression;
+                                const cp = p.caseData.complexityProgression;
+                                if (cp && p.complexity <= cp[1]) p.faceId = fp[2] || fp[1];
+                                else if (cp && p.complexity <= cp[0]) p.faceId = fp[1] || fp[0];
+                            }
+                            pushNotification('change', p.uid, p.slotKey, p.label + '，病情加重');
+                        }
+                        if (p.severityTier >= 5 && p.critical && !p.stabilized) {
+                            if (!p.deathCountdown || p.deathCountdown <= 0) {
+                                p.deathCountdown = getDeathCountdown(gameState.difficulty);
+                            }
+                        }
+                    }
+                }
+                // death countdown
+                if (p.critical && !p.stabilized && p.status === 'active') {
+                    if (p.deathCountdown !== undefined && p.deathCountdown !== null && p.deathCountdown > 0) {
+                        // only decrease if not selected (simplified: always decrease when time passes)
+                        p.deathCountdown -= patientDelta;
+                        if (p.deathCountdown <= 20 && p.deathCountdown > 0 && !p.countdownNotified) {
+                            p.countdownNotified = true;
+                            pushNotification('change', p.uid, p.slotKey, '危重 · 剩余约 ' + Math.ceil(p
+                                .deathCountdown) + ' 分钟');
+                        }
+                        if (p.deathCountdown <= 0) {
+                            p.status = 'deceased';
+                            gameState.deaths++;
+                            gameState.totalDeaths++;
+                            if (p.critical) {
+                                gameState.criticalDeaths++;
+                            }
+                            pushNotification('change', p.uid, p.slotKey, p.name + ' 不幸去世');
+                            renderHUD();
+                            checkDeathsAndFailures();
+                        }
+                    }
+                }
+            });
+            // check waiting queue
+            assignWaitingPatients();
+        }
+
+        function assignWaitingPatients() {
+            if (gameState.waitingQueue.length === 0) return;
+            const newQueue = [];
+            gameState.waitingQueue.forEach(pid => {
+                const p = gameState.patients.find(pp => pp.uid === pid);
+                if (!p || p.status !== 'waiting') return;
+                const freeSlot = findFreeSlot(
+                    p.needsAdmission || p.critical,
+                    gameState.shiftType === 'night' && !p.needsAdmission && !p.critical
+                );
+                if (freeSlot) {
+                    p.slotKey = freeSlot;
+                    p.status = 'active';
+                    pushNotification('admit', p.uid, p.slotKey, p.label + ' 已入格');
+                } else {
+                    newQueue.push(pid);
+                }
+            });
+            gameState.waitingQueue = newQueue;
+        }
+
+        function findFreeSlot(preferWard, allowObservationFallback = false) {
+            const opCount = gameState.shiftType === 'night' ? 2 : 6;
+            if (!preferWard) {
+                for (let i = 1; i <= opCount; i++) {
+                    const key = 'op-' + String(i).padStart(2, '0');
+                    if (!gameState.patients.some(p => p.slotKey === key && p.status === 'active')) return key;
+                }
+            }
+            for (let i = 1; i <= 6; i++) {
+                const key = 'wd-' + String(i).padStart(2, '0');
+                if (!gameState.patients.some(p => p.slotKey === key && p.status === 'active')) return key;
+            }
+            if (preferWard && allowObservationFallback) {
+                for (let i = 1; i <= opCount; i++) {
+                    const key = 'op-' + String(i).padStart(2, '0');
+                    if (!gameState.patients.some(p => p.slotKey === key && p.status === 'active')) return key;
+                }
+            }
+            return null;
+        }
+
+        function checkDeathsAndFailures() {
+            if (gameState.mode === 'endless') {
+                if (gameState.criticalDeaths >= 3) {
+                    gameState.screen = 'endless_fail';
+                    gameState.activeRunSnapshot = null;
+                    saveGame();
+                    renderScreen();
+                }
+            } else if (gameState.mode === 'campaign') {
+                const shiftDeaths = gameState.patients.filter(p => p.status === 'deceased' && p.critical).length;
+                if (shiftDeaths >= 2) {
+                    gameState.screen = 'campaign_fail';
+                    gameState.activeRunSnapshot = null;
+                    saveGame();
+                    renderScreen();
+                }
+            }
+        }
+
+        function endShift(endedEarly = false) {
+            if (gameState.screen !== 'game') return;
+            gameState.endedEarly = !!endedEarly;
+            gameState.screen = 'handoff';
+            // calculate score
+            calculateScore();
+            if (!gameState.endedEarly) recordCampaignProgress();
+            saveEndlessBest();
+            writeHandoffTips();
+            gameState.activeRunSnapshot = null;
+            saveGame();
+            renderScreen();
+        }
+
+        function calculateScore() {
+            const raw = 1000 +
+                50 * gameState.correctDiagnoses +
+                40 * gameState.correctTreatments +
+                30 * gameState.stabilizedCriticals +
+                20 * gameState.successfulConsults -
+                80 * gameState.wrongDiagnoses -
+                60 * gameState.wrongTreatments -
+                200 * gameState.deaths -
+                30 * gameState.leftAgainstAdvice -
+                30 * gameState.unstableDischarges -
+                30 * gameState.harmfulExtras -
+                10 * gameState.suboptimalExtras +
+                Math.floor(gameState.shiftRating || 0);
+            let multiplier = getDifficultyMultiplier(gameState.difficulty);
+            if (gameState.usedHintsThisShift || gameState.runFlags.usedHints) {
+                multiplier *= 0.55;
+            }
+            gameState.score = Math.floor(raw * multiplier);
+            if (gameState.score < 0) gameState.score = 0;
+            return gameState.score;
+        }
+
+        function getStarRating(score) {
+            const diff = gameState.difficulty;
+            const thresholds = diff === 'easy' ? [400, 700, 900] : [500, 700, 900];
+            if (score >= thresholds[2]) return 3;
+            if (score >= thresholds[1]) return 2;
+            if (score >= thresholds[0]) return 1;
+            return 0;
+        }
+
+        function recordCampaignProgress() {
+            if (gameState.mode !== 'campaign') return;
+            const criticalDeathsThisShift = gameState.patients.filter(p =>
+                p.status === 'deceased' && p.critical
+            ).length;
+            if (criticalDeathsThisShift >= 2) return;
+            const levelId = 'L' + String(gameState.shiftNumber).padStart(2, '0');
+            const stars = getStarRating(gameState.score);
+            const previousStars = Number(gameState.levelStars[levelId]) || 0;
+            gameState.levelStars[levelId] = Math.max(previousStars, stars);
+            if (gameState.shiftNumber < 8) {
+                const nextLevelId = 'L' + String(gameState.shiftNumber + 1).padStart(2, '0');
+                gameState.unlockedLevels = Array.from(new Set([
+                    ...(gameState.unlockedLevels || []),
+                    nextLevelId
+                ])).sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }));
+            }
+        }
+
+        function saveEndlessBest() {
+            if (gameState.mode === 'endless') {
+                gameState.endlessBestShifts = Math.max(gameState.endlessBestShifts || 0, gameState.shiftNumber);
+                saveGame();
+            }
+        }
+
+        function writeHandoffTips() {
+            const tips = [];
+            gameState.patients.forEach(p => {
+                if (p.caseData?.handoffTip && !tips.includes(p.caseData.handoffTip)) {
+                    tips.push(p.caseData.handoffTip);
+                }
+            });
+            gameState.handoffTips = tips.slice(0, 3);
+        }
+
+        // ========== PATIENT OPERATIONS ==========
