@@ -113,11 +113,18 @@ python3 -m http.server 8080
 
 ## 开发检查
 
-项目不需要前端构建工具。使用 Node.js 20 或更新版本运行：
+项目运行本身不需要前端构建工具。使用 Node.js 22 或更新版本：
 
 ```bash
+npm install
+npx playwright install chromium
 npm test
 npm run check
+npm run test:e2e
 ```
 
-GitHub Actions 会在推送、Pull Request 和手动触发时运行相同检查。
+- `npm test`：评分、项目结构和脚本加载回归测试。
+- `npm run check`：检查病例数据及所有 JavaScript 文件语法。
+- `npm run test:e2e`：通过 Playwright 启动真实 Chromium，验证主菜单、开班、患者接诊、诊断、治疗和交班流程。
+
+GitHub Actions 会在推送、Pull Request 和手动触发时运行以上检查。浏览器测试使用虚构病例和自动提示选项，不连接外部服务。
