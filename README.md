@@ -16,7 +16,7 @@ python3 -m http.server 8080
 
 浏览器打开 [http://localhost:8080](http://localhost:8080)。
 
-`index.html` 会加载 `css/styles.css`、`js/scoring.js`、`js/game.js` 和 `data/cases.js`。请从仓库根目录启动本地服务器；只拷走 `index.html` 时，游戏无法正常加载。根目录的 `值班医生模拟器.zip` 是旧版单文件快照，不包含本次拆分后的目录结构。
+`index.html` 会按固定顺序加载 `js/` 下的经典脚本模块，再加载 `data/cases.js`。这些脚本共享浏览器全局作用域，因此不要随意调整入口中的加载顺序。请从仓库根目录启动本地服务器；只拷走 `index.html` 时，游戏无法正常加载。根目录的 `值班医生模拟器.zip` 是旧版单文件快照，不包含当前源码结构。
 
 ## 一局怎么进行
 

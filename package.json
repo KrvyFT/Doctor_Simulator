@@ -5,7 +5,7 @@
   "description": "Browser-based duty doctor simulation game",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check js/scoring.js && node --check js/game.js && node --check data/cases.js"
+    "check": "node --check data/cases.js && find js -type f -name '*.js' -print0 | xargs -0 -n1 node --check"
   },
   "engines": {
     "node": ">=20"

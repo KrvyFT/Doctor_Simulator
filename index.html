@@ -15,7 +15,20 @@
     <div class="disclaimer-footer" style="text-align:center;font-size:10px;color:var(--muted);padding:6px 8px;flex-shrink:0;">
         虚构教学病例 · 非真实诊疗建议
     </div>
-        <script src="js/scoring.js"></script>
-    <script src="js/game.js"></script>
+    <!-- Classic scripts share the browser's global lexical scope; keep this dependency order. -->
+    <script src="js/scoring.js"></script>
+    <script src="js/data/catalogs.js"></script>
+    <script src="js/patient-identity.js"></script>
+    <script src="js/game-state.js"></script>
+    <script src="js/game-rules.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/notifications.js"></script>
+    <script src="js/encyclopedia.js"></script>
+    <script src="js/shift-engine.js"></script>
+    <script src="js/patient-flow.js"></script>
+    <script src="js/clinical-actions.js"></script>
+    <script src="js/persistence.js"></script>
+    <script src="js/screens.js"></script>
+    <script src="js/bootstrap.js"></script>
 </body>
 </html>
