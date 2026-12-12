@@ -16,7 +16,7 @@ python3 -m http.server 8080
 
 浏览器打开 [http://localhost:8080](http://localhost:8080)。
 
-`index.html` 会加载同目录的 `data/cases.js`。请从仓库根目录打开页面；只拷走 `index.html` 时，主菜单会提示病例数据加载失败。`值班医生模拟器.zip` 里是同一份 `index.html` 和 `data/cases.js`。
+`index.html` 会按固定顺序加载 `js/` 下的经典脚本模块，再加载 `data/cases.js`。这些脚本共享浏览器全局作用域，因此不要随意调整入口中的加载顺序。请从仓库根目录启动本地服务器；只拷走 `index.html` 时，游戏无法正常加载。根目录的 `值班医生模拟器.zip` 是旧版单文件快照，不包含当前源码结构。
 
 ## 一局怎么进行
 
@@ -83,10 +83,23 @@ python3 -m http.server 8080
 
 | 路径 | 内容 |
 | --- | --- |
-| `index.html` | 界面、班次规则、药品与仪器表 |
+| `index.html` | 页面结构与脚本入口 |
+| `css/styles.css` | 全局样式 |
+| `js/data/catalogs.js` | 科室、药物、仪器、检查与缩写等静态目录 |
+| `js/game-state.js` | 班次与患者运行状态 |
+| `js/game-rules.js` | 难度、时间、病例选择等规则辅助函数 |
+| `js/shift-engine.js` | 时间推进、病情变化、班次结算与事件调度 |
+| `js/patient-flow.js` | 患者接诊、分配、转床、出院与会诊流程 |
+| `js/clinical-actions.js` | 检查、诊断、用药、仪器和治疗操作 |
+| `js/screens.js` | 页面、HUD、设置与界面渲染 |
+| `js/persistence.js` | 活动班次快照与恢复 |
+| `js/scoring.js` | 可独立测试的诊断与治疗结算规则 |
+| `js/` 其他模块 | 患者身份、音效、通知、图鉴与启动入口 |
 | `data/cases.js` | 病例库，挂在 `window.CASES_DATA` 上 |
-| `值班医生模拟器.zip` | 上面两个文件的打包 |
-| `video.mp4`、`audio.wav` | 界面原型录像。`video 2.mp4`、`audio 2.wav` 是相同文件的副本 |
+| `tests/` | 评分回归、模块加载与项目结构测试 |
+| `.github/workflows/ci.yml` | GitHub Actions CI |
+| `值班医生模拟器.zip` | 旧版单文件快照，不含当前拆分结构 |
+| `video.mp4`、`audio.wav` | 界面原型录像；带空格的副本与其内容相同 |
 | `frames/`、`keyframes/`、`lc2/` | 从原型录像抽出的画面，用来对照界面 |
 
 存档键名是 `dutyDoctorSim.save.v1`，放在浏览器 `localStorage`。设置底部可以清空进度、图鉴和设置。
@@ -96,3 +109,22 @@ python3 -m http.server 8080
 本项目只用于教学演练。病例、用药、仪器和时限都做了简化，不能替代临床判断、诊疗指南或真实医嘱。
 
 代码按仓库中的 [MIT 许可证](LICENSE) 分发。
+
+
+## 开发检查
+
+项目运行本身不需要前端构建工具。使用 Node.js 22 或更新版本：
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+npm run check
+npm run test:e2e
+```
+
+- `npm test`：评分、项目结构和脚本加载回归测试。
+- `npm run check`：检查病例数据及所有 JavaScript 文件语法。
+- `npm run test:e2e`：通过 Playwright 启动真实 Chromium，验证主菜单、开班、患者接诊、诊断、治疗和交班流程。
+
+GitHub Actions 会在推送、Pull Request 和手动触发时运行以上检查。浏览器测试使用虚构病例和自动提示选项，不连接外部服务。
