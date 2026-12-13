@@ -186,3 +186,13 @@ test("post-discharge 5-minute monitor triggers return on severe deterioration an
     assert.equal(untreatedOutcome.triggered, true);
     assert.equal(untreatedMonitor.elapsedMinutes, 5);
 });
+
+test("return-hospital penalty is applied once with a single authoritative amount", () => {
+    assert.equal(GameScoring.getReturnHospitalPenalty(0), 0);
+    assert.equal(GameScoring.getReturnHospitalPenalty(1), -50);
+    assert.equal(GameScoring.getReturnHospitalPenalty(3), -150);
+    assert.equal(GameScoring.getReturnHospitalPenalty(-2), 0);
+    assert.equal(GameScoring.getReturnHospitalPenalty(undefined), 0);
+    assert.equal(GameScoring.getReturnHospitalPenalty(Infinity), 0);
+    assert.equal(GameScoring.getReturnHospitalPenalty(1.5), -50);
+});

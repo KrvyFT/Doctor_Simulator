@@ -6,10 +6,9 @@
             const consultRelief = Math.min(12, 4 * gameState.successfulConsults);
             const careBonus = Math.min(15, 5 * gameState.stabilizedCriticals);
             const completenessAdjustment = Number(gameState.completenessRatingDelta || 0);
-            const returnPenalty = -10 * Number(gameState.returnHospitalCount || 0);
             if (activePatients.length === 0) {
                 const rawEmpty = 100 + mistakePenalty + deathPenalty + unstablePenalty +
-                    consultRelief + careBonus + completenessAdjustment + returnPenalty;
+                    consultRelief + careBonus + completenessAdjustment;
                 gameState.shiftRating = Math.max(-100, Math.min(100, Math.round(rawEmpty)));
                 return gameState.shiftRating;
             }
@@ -19,7 +18,7 @@
             const load = avgComplexity * (0.55 + 0.45 * occupancy);
             const timePressure = -Math.floor(occupancy * 15);
             const raw = 100 + load + timePressure + mistakePenalty + deathPenalty + unstablePenalty + consultRelief +
-                careBonus + completenessAdjustment + returnPenalty;
+                careBonus + completenessAdjustment;
             gameState.shiftRating = Math.max(-100, Math.min(100, Math.round(raw)));
             return gameState.shiftRating;
         }
@@ -292,8 +291,8 @@
                 30 * gameState.unstableDischarges -
                 30 * gameState.harmfulExtras -
                 10 * gameState.suboptimalExtras +
-                Number(gameState.completenessScoreDelta || 0) -
-                50 * Number(gameState.returnHospitalCount || 0) +
+                Number(gameState.completenessScoreDelta || 0) +
+                GameScoring.getReturnHospitalPenalty(gameState.returnHospitalCount) +
                 Math.floor(gameState.shiftRating || 0);
             let multiplier = getDifficultyMultiplier(gameState.difficulty);
             if (gameState.usedHintsThisShift || gameState.runFlags.usedHints) {

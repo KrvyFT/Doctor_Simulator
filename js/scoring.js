@@ -67,6 +67,14 @@
         return { grade: "严重遗漏", level: "danger", ratingDelta: -12, scoreDelta: -60 };
     }
 
+    // The return-hospital penalty is a final-score deduction, not a shift-rating modifier.
+    // Keep the amount centralized so scoring and settlement UI cannot drift apart.
+    function getReturnHospitalPenalty(returnCount) {
+        const parsed = Number(returnCount);
+        const count = Number.isFinite(parsed) ? Math.max(0, Math.floor(parsed)) : 0;
+        return count === 0 ? 0 : -50 * count;
+    }
+
     function getSeverityTierFromComplexity(complexity) {
         if (complexity >= -15) return 0;
         if (complexity >= -30) return 1;
@@ -401,6 +409,7 @@
         isTreatmentResolved,
         recordTreatmentSuccess,
         getCompletenessGrade,
+        getReturnHospitalPenalty,
         evaluateDiagnosisCompleteness,
         applyCompletenessScore,
         createPostDischargeMonitor,
