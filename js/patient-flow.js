@@ -25,6 +25,59 @@
             gameState.scheduledEvents.sort((a, b) => a.atMinutes - b.atMinutes);
         }
 
+        // ========== DISCHARGE CYCLE IDENTITY ==========
+        // One discharge encounter is one cycle. A cycle token is shared by the
+        // post-discharge monitor and by any legacy follow-up event scheduled for
+        // that discharge, so that a follow-up which becomes due while the monitor
+        // is still open can be resolved against the encounter it belongs to
+        // instead of against the patient's current status alone. A patient UID is
+        // not enough: the same patient can be discharged more than once.
+        function nextDischargeCycleId(p) {
+            const seq = Number(p.dischargeCycleSeq || 0) + 1;
+            p.dischargeCycleSeq = seq;
+            p.dischargeCycleId = p.uid + '#' + seq;
+            return p.dischargeCycleId;
+        }
+
+        function adoptLegacyDischargeCycleId(p) {
+            const seq = Math.max(1, Number(p.dischargeCycleSeq || 1));
+            p.dischargeCycleSeq = seq;
+            if (!p.dischargeCycleId) p.dischargeCycleId = p.uid + '#' + seq;
+            return p.dischargeCycleId;
+        }
+
+        function getFollowupCycleId(event, source) {
+            if (event?.cycleId) return event.cycleId;
+            if (event?.snapshot?.cycleId) return event.snapshot.cycleId;
+            if (!source) return null;
+            return source.dischargeCycleId || source.postDischargeMonitor?.cycleId || null;
+        }
+
+        // Saves written before the cycle token existed have a monitor and possibly
+        // a pending follow-up event but no identity linking them. Adopt one from
+        // the stored monitor so old saves keep resolving against their own
+        // discharge. Idempotent: it never re-tokenises an existing cycle.
+        function relinkDischargeCycles() {
+            (gameState.patients || []).forEach(p => {
+                if (!p || (p.status !== 'discharged' && !p.postDischargeMonitor)) return;
+                adoptLegacyDischargeCycleId(p);
+                if (p.postDischargeMonitor && !p.postDischargeMonitor.cycleId) {
+                    p.postDischargeMonitor.cycleId = p.dischargeCycleId;
+                }
+            });
+            (gameState.scheduledEvents || []).forEach(event => {
+                if (!event || event.type !== 'followup' || event.cycleId) return;
+                const sourceUid = event.snapshot?.sourceUid;
+                const source = sourceUid ?
+                    gameState.patients.find(p => p.uid === sourceUid) : null;
+                const cycleId = getFollowupCycleId(event, source);
+                if (cycleId) {
+                    event.cycleId = cycleId;
+                    if (event.snapshot) event.snapshot.cycleId = cycleId;
+                }
+            });
+        }
+
         function scheduleNextPatient(delayMin) {
             if (gameState.overtimeActive) return;
             const unused = getCasePool(gameState.department).filter(c => !gameState.usedCaseIds.has(c.baseCaseId || c.id));
@@ -222,11 +275,13 @@
         function processScheduledEvents() {
             if (gameState.screen !== 'game') return;
             const due = gameState.scheduledEvents
-                .filter(event => event.atMinutes <= gameState.gameMinutes)
+                .filter(event => event.atMinutes <= gameState.gameMinutes && !event.deferred)
                 .sort((a, b) => a.atMinutes - b.atMinutes);
             if (due.length === 0) return;
             const dueIds = new Set(due.map(event => event.id));
-            gameState.scheduledEvents = gameState.scheduledEvents.filter(event => !dueIds.has(event.id));
+            // Deferred follow-ups stay scheduled (and therefore persisted) until the
+            // discharge cycle they belong to resolves.
+            const deferredIds = new Set();
             let handledNormalEvent = false;
             const finalMinutes = gameState.gameMinutes;
             due.forEach(event => {
@@ -240,26 +295,180 @@
                         spawnCriticalForPressure();
                     }
                 } else if (event.type === 'followup') {
-                    spawnFollowup(event.snapshot);
+                    if (isStaleFollowupEvent(event)) return;
+                    if (deferFollowupEvent(event)) {
+                        deferredIds.add(event.id);
+                        return;
+                    }
+                    spawnFollowup(event.snapshot, event);
                 }
             });
             gameState.gameMinutes = finalMinutes;
+            gameState.scheduledEvents = gameState.scheduledEvents.filter(event =>
+                !dueIds.has(event.id) || deferredIds.has(event.id)
+            );
             if (handledNormalEvent && !gameState.overtimeActive) {
                 scheduleNextPatient(40 + Math.random() * 30);
             }
         }
 
-        function spawnFollowup(snapshot) {
-            if (!snapshot || gameState.overtimeActive) return;
+        function getEventCycleId(event) {
+            return event?.cycleId || event?.snapshot?.cycleId || null;
+        }
+
+        function findDischargeCycleSource(event) {
+            const cycleId = getEventCycleId(event);
+            if (cycleId) {
+                const byCycle = gameState.patients.find(p => p.dischargeCycleId === cycleId);
+                if (byCycle) return byCycle;
+            }
+            const sourceUid = event?.snapshot?.sourceUid;
+            return sourceUid ? gameState.patients.find(p => p.uid === sourceUid) || null : null;
+        }
+
+        // The monitor of the same discharge cycle, or null when the event has no
+        // cycle of its own (saves written before the cycle token existed).
+        function getCycleMonitor(source, event) {
+            const monitor = source?.postDischargeMonitor;
+            if (!monitor) return null;
+            const cycleId = getEventCycleId(event);
+            if (cycleId && monitor.cycleId && monitor.cycleId !== cycleId) return null;
+            return monitor;
+        }
+
+        // An event whose cycle is no longer the patient's current discharge cycle
+        // belongs to a finished encounter and must never spawn.
+        function isStaleFollowupEvent(event) {
+            const cycleId = getEventCycleId(event);
+            if (!cycleId) return false;
+            if (gameState.patients.some(p => p.dischargeCycleId === cycleId)) return false;
+            if (gameState.patients.some(p => p.followupSourceCycleId === cycleId)) return false;
+            const sourceUid = event?.snapshot?.sourceUid;
+            if (!sourceUid) return false;
+            const source = gameState.patients.find(p => p.uid === sourceUid);
+            if (!source) return false;
+            return source.dischargeCycleId !== cycleId;
+        }
+
+        // A due legacy follow-up must not spawn a clone while the monitor of its
+        // own discharge cycle can still recall the original patient: the clone and
+        // the recalled original would otherwise coexist. Deferred events stay in
+        // scheduledEvents (and therefore in the save) until the cycle resolves.
+        function deferFollowupEvent(event) {
+            const source = findDischargeCycleSource(event);
+            const monitor = getCycleMonitor(source, event);
+            if (!monitor || !monitor.active) return false;
+            event.deferred = true;
+            if (event.snapshot) event.snapshot.cycleId = getEventCycleId(event);
+            return true;
+        }
+
+        // Runs after tickPatients(): by then every monitor that could have
+        // recalled the original patient has advanced for this time step.
+        function resolveDeferredFollowups() {
+            if (gameState.screen !== 'game') return;
+            const deferred = gameState.scheduledEvents.filter(event =>
+                event && event.type === 'followup' && event.deferred
+            );
+            if (!deferred.length) return;
+            const removed = new Set();
+            deferred.forEach(event => {
+                const source = findDischargeCycleSource(event);
+                const monitor = getCycleMonitor(source, event);
+                if (monitor && monitor.active) return; // window still open: keep waiting
+                removed.add(event.id);
+                // A triggered monitor recalls the original patient, so the legacy
+                // follow-up of that same discharge cycle is void.
+                if (monitor && monitor.triggered) return;
+                // Window closed without a return: the legacy follow-up happens once.
+                // It is stamped with the moment its cycle actually resolved, not with
+                // the (possibly much later) end of the current time increment, so one
+                // large step and several small ones produce the same record.
+                const nowMinutes = gameState.gameMinutes;
+                const resolvedAt = Math.min(
+                    nowMinutes,
+                    Math.max(Number(event.atMinutes) || nowMinutes, getMonitorExpiryMinutes(monitor))
+                );
+                gameState.gameMinutes = resolvedAt;
+                try {
+                    spawnFollowup(event.snapshot, event);
+                } finally {
+                    gameState.gameMinutes = nowMinutes;
+                }
+            });
+            if (removed.size) {
+                gameState.scheduledEvents = gameState.scheduledEvents.filter(event => !removed.has(event.id));
+            }
+        }
+
+        function getMonitorExpiryMinutes(monitor) {
+            if (!monitor) return 0;
+            const dischargedAt = Number(monitor.dischargedAt);
+            if (!Number.isFinite(dischargedAt)) return 0;
+            return dischargedAt + Number(monitor.windowMinutes || 5);
+        }
+
+        // Terminal state of a discharge cycle: no follow-up of that cycle may
+        // spawn afterwards, when it is due or deferred.
+        function cancelFollowupEventsForCycle(cycleId) {
+            if (!cycleId) return false;
+            const before = gameState.scheduledEvents.length;
+            gameState.scheduledEvents = gameState.scheduledEvents.filter(event =>
+                !(event && event.type === 'followup' && getEventCycleId(event) === cycleId)
+            );
+            return gameState.scheduledEvents.length !== before;
+        }
+
+        function cancelFollowupEventsForOtherCycles(sourceUid, keepCycleId) {
+            if (!sourceUid) return false;
+            const before = gameState.scheduledEvents.length;
+            gameState.scheduledEvents = gameState.scheduledEvents.filter(event => {
+                if (!event || event.type !== 'followup') return true;
+                if (event.snapshot?.sourceUid !== sourceUid) return true;
+                const cycleId = getEventCycleId(event);
+                if (cycleId && cycleId === keepCycleId) return true;
+                return false;
+            });
+            return gameState.scheduledEvents.length !== before;
+        }
+
+        // One patient can be discharged more than once. Starting a new cycle
+        // invalidates whatever an earlier discharge left pending for that patient.
+        function beginDischargeCycle(p) {
+            const cycleId = nextDischargeCycleId(p);
+            cancelFollowupEventsForOtherCycles(p.uid, cycleId);
+            return cycleId;
+        }
+
+        function createDischargeMonitor(p, options) {
+            const cycleId = beginDischargeCycle(p);
+            const monitor = GameScoring.createPostDischargeMonitor(p, options);
+            monitor.cycleId = cycleId;
+            return monitor;
+        }
+
+        function spawnFollowup(snapshot, event) {
+            if (!snapshot || gameState.overtimeActive) return null;
             if (snapshot.sourceUid) {
                 const existing = gameState.patients.find(p =>
                     p.uid === snapshot.sourceUid && (p.status === 'active' || p.status === 'waiting')
                 );
-                if (existing) return;
+                if (existing) return null;
+            }
+            const cycleId = snapshot.cycleId || getEventCycleId(event);
+            if (cycleId) {
+                // Either the original patient of that cycle is live again (returned
+                // by its monitor) or a clone of it already exists: one live record
+                // per discharge cycle.
+                const liveForCycle = gameState.patients.find(p =>
+                    (p.dischargeCycleId === cycleId || p.followupSourceCycleId === cycleId) &&
+                    (p.status === 'active' || p.status === 'waiting')
+                );
+                if (liveForCycle) return null;
             }
             const baseCaseId = snapshot.baseCaseId || String(snapshot.caseId || '').split('__')[0];
             const caseData = getCaseById(baseCaseId);
-            if (!caseData) return;
+            if (!caseData) return null;
             const worsened = snapshot.critical || (snapshot.severityTier || 0) >= 3 ||
                 ['F3', 'F4', 'F5', 'F6', 'F7'].includes(snapshot.faceId);
             const needsWard = worsened;
@@ -305,7 +514,14 @@
                 hasSeenPhysicalExam: false,
                 treatOutcome: null,
                 followupDone: false,
-                isFollowup: true
+                isFollowup: true,
+                // The clone belongs to the discharge cycle it was created from, but
+                // it is not that patient: it carries no cycle token of its own, so it
+                // cannot be mistaken for the source of the cycle.
+                sourceUid: snapshot.sourceUid || null,
+                followupSourceCycleId: cycleId || null,
+                dischargeCycleSeq: 0,
+                dischargeCycleId: null
             };
             gameState.patients.push(followup);
             if (freeSlot) {
@@ -315,14 +531,17 @@
                 pushNotification('followup', followup.uid, 'waiting', '复诊候诊：' + snapshot.label);
             }
             renderHUD();
+            return followup;
         }
 
         function scheduleLegacyFollowupIfNeeded(p, isUnstable) {
             if (gameState.overtimeActive) return;
             const probability = isUnstable ? 0.15 : 0.05;
             if (Math.random() >= probability) return;
+            const cycleId = p.dischargeCycleId || adoptLegacyDischargeCycleId(p);
             const snapshot = {
                 sourceUid: p.uid,
+                cycleId,
                 name: p.name,
                 age: p.age,
                 sex: p.sex,
@@ -340,7 +559,7 @@
             const earliest = Math.max(midpoint, gameState.gameMinutes + 5);
             if (earliest < latest) {
                 const atMinutes = Math.floor(earliest + Math.random() * (latest - earliest));
-                addScheduledEvent('followup', atMinutes, { snapshot });
+                addScheduledEvent('followup', atMinutes, { snapshot, cycleId });
             }
         }
 
@@ -385,6 +604,10 @@
             p.slotKey = freeSlot;
             p.status = freeSlot ? 'active' : 'waiting';
             p.isReturned = true;
+            // The cycle ends with a return: a legacy follow-up of the same cycle
+            // must never spawn afterwards, whether it is still pending or was
+            // deferred while the window was open.
+            cancelFollowupEventsForCycle(monitor?.cycleId || p.dischargeCycleId);
             p.returnCount = (p.returnCount || 0) + 1;
             p.spawnMinutes = gameState.gameMinutes;
             p.waitTimer = 0;
@@ -434,7 +657,7 @@
             const dischargedFrom = p.slotKey;
             p.status = 'discharged';
             p.slotKey = null;
-            p.postDischargeMonitor = GameScoring.createPostDischargeMonitor(p, {
+            p.postDischargeMonitor = createDischargeMonitor(p, {
                 nowMinutes: gameState.gameMinutes,
                 deteriorationMultiplier: getDeteriorationMultiplier(gameState.difficulty),
                 source: 'finish_diagnosis',
@@ -517,7 +740,7 @@
             p.status = 'discharged';
             const dischargedFrom = p.slotKey;
             p.slotKey = null;
-            p.postDischargeMonitor = GameScoring.createPostDischargeMonitor(p, {
+            p.postDischargeMonitor = createDischargeMonitor(p, {
                 nowMinutes: gameState.gameMinutes,
                 deteriorationMultiplier: getDeteriorationMultiplier(gameState.difficulty),
                 source: 'discharge',

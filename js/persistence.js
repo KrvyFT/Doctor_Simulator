@@ -121,11 +121,20 @@
                     lastCompletenessReport: patient.lastCompletenessReport || null,
                     postDischargeMonitor: patient.postDischargeMonitor || null,
                     returnCount: Number(patient.returnCount || 0),
-                    isReturned: patient.isReturned === true
+                    isReturned: patient.isReturned === true,
+                    sourceUid: patient.sourceUid || null,
+                    dischargeCycleId: patient.dischargeCycleId || null,
+                    dischargeCycleSeq: Number(patient.dischargeCycleSeq || 0),
+                    followupSourceCycleId: patient.followupSourceCycleId || null
                 };
             });
             gameState.usedCaseIds = new Set(run.usedCaseIds || []);
             gameState.scheduledEvents = run.scheduledEvents || [];
+            // Saves written before the discharge-cycle token existed (and saves
+            // carrying events whose cycleId was dropped) get their identity restored
+            // here, so a pending or deferred follow-up still resolves against the
+            // discharge it belongs to.
+            relinkDischargeCycles();
             gameState.runFlags = run.runFlags || { usedHints: false };
             gameState.usedHintsThisShift = !!run.usedHintsThisShift;
             gameState.screen = 'game';
