@@ -114,6 +114,23 @@ test('outpatient finish diagnosis scores in real time, shows detail modal, and r
     await page.locator('#btnDeptNext').click();
     await page.locator('#btnStartShift').click();
 
+    // Ensure an outpatient (op-*) exists deterministically regardless of initial random draw,
+    // and also verify ward patients still show "办理出院".
+    const wardSlot = page.locator('.slot-cell[data-slot^="wd-"]:not(.empty-slot)').first();
+    if (await wardSlot.count() > 0) {
+        await wardSlot.click();
+        await expect(page.locator('#btnDischarge')).toBeVisible();
+        await expect(page.locator('#btnFinishDiagnosis')).toHaveCount(0);
+    }
+
+    await page.evaluate(() => {
+        const hasOp = gameState.patients.some(p => p.status === 'active' && p.slotKey?.startsWith('op-'));
+        if (!hasOp) {
+            const opCase = getCasePool(gameState.department).find(c => !c.critical && !c.needsAdmission);
+            if (opCase) spawnPatient(opCase, { allowVariant: true });
+        }
+    });
+
     // Pick an outpatient slot (op-*)
     const opSlot = page.locator('.slot-cell[data-slot^="op-"]:not(.empty-slot)').first();
     await expect(opSlot).toBeVisible();

@@ -59,8 +59,12 @@
         function renderNotifications() {
             const container = document.getElementById('notifStack');
             if (!container) return;
-            const visible = gameState.notifications.slice(0, 3);
-            const extra = gameState.notifications.length - 3;
+            const ordered = [
+                ...gameState.notifications.filter(n => n.type === 'return_urgent'),
+                ...gameState.notifications.filter(n => n.type !== 'return_urgent')
+            ];
+            const visible = ordered.slice(0, 3);
+            const extra = ordered.length - 3;
             let html = '';
             visible.forEach((n, idx) => {
                 const isExtracted = gameState.extractedNotifId === n.id;
