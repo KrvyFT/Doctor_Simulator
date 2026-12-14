@@ -226,7 +226,15 @@ test('mobile viewport shows homepage GitHub link, bottom drawer, 4x2 actions, an
     });
     await page.reload();
 
-    // Homepage shows GitHub link at the bottom; global disclaimer footer is removed.
+    // Homepage shows redesigned hero, ECG monitor, career stats, switchable tips, and GitHub link; global disclaimer footer is removed.
+    await expect(page.locator('.home-hero-card')).toBeVisible();
+    await expect(page.locator('.home-ecg-monitor')).toBeVisible();
+    await expect(page.locator('.home-stat-tile')).toHaveCount(4);
+    const tipText = page.locator('#homeTipText');
+    const firstTip = await tipText.textContent();
+    await page.locator('#btnRefreshHomeTip').click();
+    await expect(tipText).not.toHaveText(firstTip || '');
+
     const githubLink = page.locator('#githubRepoLink');
     await expect(githubLink).toBeVisible();
     await expect(githubLink).toContainText('开源仓库 · GitHub');
@@ -266,20 +274,59 @@ test('mobile viewport shows homepage GitHub link, bottom drawer, 4x2 actions, an
     await page.locator('#btnStandby15').click();
     await expect(page.locator('#hudMoreMenu')).not.toHaveClass(/open/);
 
-    // Clicking a patient opens the bottom drawer with 4x2 action grid; closing dismisses it.
+    // Clicking a patient opens the bottom drawer with 4x2 action grid and hides the bottom dock; closing restores it.
+    const bottomDock = page.locator('#hudBottomDock');
+    await expect(bottomDock).not.toHaveClass(/dock-hidden/);
     const firstPatient = page.locator('.slot-cell:not(.empty-slot)').first();
     await expect(firstPatient).toBeVisible();
     await firstPatient.click();
     const drawer = page.locator('#leftNarrative');
     await expect(drawer).toHaveClass(/drawer-open/);
+    await expect(bottomDock).toHaveClass(/dock-hidden/);
+    await expect(bottomDock).toHaveAttribute('aria-hidden', 'true');
     const actionCols = await page.locator('#patientActionButtons').evaluate(el =>
         getComputedStyle(el).gridTemplateColumns.split(' ').length
     );
     expect(actionCols).toBe(4);
     await expect(page.locator('#btnDiag')).toBeVisible();
 
+    // Top notifications support swipe left/right to dismiss and safe pointercancel snap-back.
+    await page.evaluate(() => {
+        const active = gameState.patients.find(p => p.status === 'active');
+        if (active) {
+            pushNotification('lab', active.uid, active.slotKey, '血常规检验结果已回报');
+            pushNotification('change', active.uid, active.slotKey, '患者生命体征出现波动');
+        }
+    });
+    const topCard = page.locator('.notification-card.notif-top-card').first();
+    await expect(topCard).toBeVisible();
+    const topNotifId = await topCard.getAttribute('data-notif-id');
+
+    // pointercancel mid-drag snaps back safely without dismissing the notification.
+    await topCard.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const y = rect.top + rect.height / 2;
+        el.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, clientX: rect.left + 120, clientY: y, button: 0, bubbles: true }));
+        el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 11, clientX: rect.left + 185, clientY: y, button: 0, bubbles: true }));
+        el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 11, clientX: rect.left + 185, clientY: y, bubbles: true }));
+    });
+    await expect(page.locator(`.notification-card[data-notif-id="${topNotifId}"]`)).toBeVisible();
+
+    // Swiping past threshold dismisses the top notification cleanly.
+    await topCard.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const y = rect.top + rect.height / 2;
+        el.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 12, clientX: rect.left + 180, clientY: y, button: 0, bubbles: true }));
+        el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 12, clientX: rect.left + 30, clientY: y, button: 0, bubbles: true }));
+        el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 12, clientX: rect.left + 30, clientY: y, button: 0, bubbles: true }));
+    });
+    await expect(page.locator(`.notification-card[data-notif-id="${topNotifId}"]`)).toHaveCount(0);
+    // Remaining stacked notification promotes to top card cleanly.
+    await expect(page.locator('.notification-card.notif-top-card')).toHaveCount(1);
+
     await page.locator('#btnCloseDrawer').click();
     await expect(drawer).not.toHaveClass(/drawer-open/);
+    await expect(bottomDock).not.toHaveClass(/dock-hidden/);
 
     expect(pageErrors).toEqual([]);
 });
