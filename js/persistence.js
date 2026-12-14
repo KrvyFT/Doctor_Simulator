@@ -1,6 +1,6 @@
         function performPhysicalExam(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p) return;
+            if (!p || p.inSurgery) return;
             p.hasSeenPhysicalExam = true;
             advanceTime(10, 'exam');
             pushNotification('lab', p.uid, p.slotKey, '查体完成');
@@ -60,6 +60,9 @@
                 completenessRatingDelta: gameState.completenessRatingDelta,
                 returnHospitalCount: gameState.returnHospitalCount,
                 finishedDiagnosesCount: gameState.finishedDiagnosesCount,
+                successfulSurgeries: gameState.successfulSurgeries,
+                wrongSurgeries: gameState.wrongSurgeries,
+                redundantSurgeries: gameState.redundantSurgeries,
                 handoffTips: gameState.handoffTips,
                 totalDeaths: gameState.totalDeaths,
                 overtimeActive: gameState.overtimeActive,
@@ -85,7 +88,9 @@
                 'harmfulExtras', 'suboptimalExtras', 'correctDiagnoses',
                 'correctTreatments', 'stabilizedCriticals', 'successfulConsults',
                 'unstablePrognosisCount', 'completenessScoreDelta', 'completenessRatingDelta',
-                'returnHospitalCount', 'finishedDiagnosesCount', 'handoffTips', 'totalDeaths',
+                'returnHospitalCount', 'finishedDiagnosesCount',
+                'successfulSurgeries', 'wrongSurgeries', 'redundantSurgeries',
+                'handoffTips', 'totalDeaths',
                 'overtimeActive', 'overtimeMinutes', 'criticalSpawned',
                 'waitingQueue'
             ].forEach(key => {
@@ -122,6 +127,12 @@
                     postDischargeMonitor: patient.postDischargeMonitor || null,
                     returnCount: Number(patient.returnCount || 0),
                     isReturned: patient.isReturned === true,
+                    inSurgery: patient.inSurgery === true,
+                    surgeryState: patient.surgeryState || null,
+                    surgeryResolved: patient.surgeryResolved === true,
+                    unoffsetWrongSurgeries: Number(patient.unoffsetWrongSurgeries || 0),
+                    lastSurgeryOutcome: patient.lastSurgeryOutcome || null,
+                    surgeryHistory: Array.isArray(patient.surgeryHistory) ? patient.surgeryHistory : [],
                     sourceUid: patient.sourceUid || null,
                     dischargeCycleId: patient.dischargeCycleId || null,
                     dischargeCycleSeq: Number(patient.dischargeCycleSeq || 0),

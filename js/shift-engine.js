@@ -50,9 +50,9 @@
                 if (newMinutes > overtimeLimit) newMinutes = overtimeLimit;
             } else {
                 if (newMinutes >= gameState.endMinutes) {
-                    // check if critical unstable -> overtime
+                    // check if critical unstable -> overtime (patients currently in surgery settle at handoff)
                     const criticalUnstable = gameState.patients.some(p => p.status === 'active' && p.critical &&
-                        !p.stabilized);
+                        !p.stabilized && !p.inSurgery);
                     if (criticalUnstable && actionType !== 'standby') {
                         gameState.overtimeActive = true;
                         gameState.overtimeMinutes = Math.min(60, newMinutes - gameState.endMinutes);
@@ -77,7 +77,7 @@
             // check end of shift
             if (gameState.gameMinutes >= gameState.endMinutes && !gameState.overtimeActive) {
                 const criticalUnstable = gameState.patients.some(p => p.status === 'active' && p.critical && !p
-                    .stabilized);
+                    .stabilized && !p.inSurgery);
                 if (criticalUnstable) {
                     gameState.overtimeActive = true;
                     pushNotification('change', null, null, '已进入加班：仍有危重患者在抢救');
@@ -131,6 +131,7 @@
                     return;
                 }
                 if (p.status !== 'active') return;
+                if (p.inSurgery) return;
 
                 if (!p.critical && p.caseData?.canBecomeCritical && !p.stabilized && !p.criticalPrevented) {
                     const factor = getDeteriorationMultiplier(gameState.difficulty) *
@@ -271,6 +272,9 @@
 
         function endShift(endedEarly = false) {
             if (gameState.screen !== 'game') return;
+            if (typeof settlePendingSurgeriesForHandoff === 'function') {
+                settlePendingSurgeriesForHandoff();
+            }
             gameState.endedEarly = !!endedEarly;
             gameState.screen = 'handoff';
             // calculate score
@@ -298,6 +302,7 @@
                 10 * gameState.suboptimalExtras +
                 Number(gameState.completenessScoreDelta || 0) +
                 GameScoring.getReturnHospitalPenalty(gameState.returnHospitalCount) +
+                GameScoring.getSurgeryScoreDelta(gameState) +
                 Math.floor(gameState.shiftRating || 0);
             let multiplier = getDifficultyMultiplier(gameState.difficulty);
             if (gameState.usedHintsThisShift || gameState.runFlags.usedHints) {

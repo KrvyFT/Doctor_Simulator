@@ -1,26 +1,205 @@
+        const mobileUIState = {
+            drawerOpen: false,
+            lastRenderedDrawerOpen: false,
+            lastRenderedPatientId: null,
+            lastScrollTop: 0,
+            moreMenuOpen: false,
+            isClosingDrawer: false
+        };
+
+        function isCompactViewport() {
+            return typeof window !== 'undefined' &&
+                typeof window.matchMedia === 'function' &&
+                window.matchMedia('(max-width: 1023px)').matches;
+        }
+
+        function openMobileDrawerState() {
+            mobileUIState.drawerOpen = true;
+            mobileUIState.moreMenuOpen = false;
+            mobileUIState.isClosingDrawer = false;
+        }
+
+        function resetMobileUIState() {
+            mobileUIState.drawerOpen = false;
+            mobileUIState.lastRenderedDrawerOpen = false;
+            mobileUIState.lastRenderedPatientId = null;
+            mobileUIState.lastScrollTop = 0;
+            mobileUIState.moreMenuOpen = false;
+            mobileUIState.isClosingDrawer = false;
+        }
+
+        function closeMobileDrawer(immediate = false) {
+            if (!mobileUIState.drawerOpen && !mobileUIState.lastRenderedDrawerOpen) return;
+            const drawer = document.getElementById('leftNarrative');
+            const backdrop = document.getElementById('drawerBackdrop');
+            mobileUIState.drawerOpen = false;
+            mobileUIState.moreMenuOpen = false;
+
+            if (immediate || !drawer || !isCompactViewport() || prefersReducedMotion()) {
+                mobileUIState.lastRenderedDrawerOpen = false;
+                mobileUIState.lastRenderedPatientId = null;
+                mobileUIState.isClosingDrawer = false;
+                if (drawer && drawer.classList) {
+                    drawer.classList.remove('drawer-open', 'drawer-entering');
+                    drawer.style.transform = '';
+                }
+                if (backdrop && backdrop.classList) {
+                    backdrop.classList.remove('open');
+                    backdrop.style.opacity = '';
+                }
+                return;
+            }
+
+            if (mobileUIState.isClosingDrawer) return;
+            mobileUIState.isClosingDrawer = true;
+            drawer.removeAttribute('data-swiping');
+            drawer.style.transform = '';
+            drawer.classList.remove('drawer-open', 'drawer-entering');
+            if (backdrop && backdrop.classList) {
+                backdrop.style.opacity = '';
+                backdrop.classList.remove('open');
+            }
+            setTimeout(() => {
+                mobileUIState.isClosingDrawer = false;
+                if (!mobileUIState.drawerOpen) {
+                    mobileUIState.lastRenderedDrawerOpen = false;
+                    mobileUIState.lastRenderedPatientId = null;
+                }
+            }, 340);
+        }
+
+        function setMobileMoreMenuOpen(open) {
+            mobileUIState.moreMenuOpen = Boolean(open);
+            const menu = document.getElementById('hudMoreMenu');
+            const trigger = document.getElementById('btnMobileMore');
+            if (menu && menu.classList) {
+                menu.classList.toggle('open', mobileUIState.moreMenuOpen);
+            }
+            if (trigger && trigger.classList) {
+                trigger.classList.toggle('open', mobileUIState.moreMenuOpen);
+                trigger.setAttribute('aria-expanded', mobileUIState.moreMenuOpen ? 'true' : 'false');
+            }
+        }
+
+        function attachDrawerDragGesture(drawer, backdrop, scrollEl) {
+            if (!drawer || typeof drawer.addEventListener !== 'function') return;
+            let tracking = false;
+            let startY = 0;
+            let startTime = 0;
+            let currentOffset = 0;
+            let lastY = 0;
+            let lastTime = 0;
+            let velocity = 0;
+
+            const onPointerDown = (event) => {
+                if (!isCompactViewport() || !mobileUIState.drawerOpen) return;
+                if (event.button && event.button !== 0) return;
+                if (event.target && typeof event.target.closest === 'function') {
+                    if (event.target.closest('.action-buttons') || event.target.closest('button')) return;
+                    const inHeader = !!event.target.closest('.drawer-chrome');
+                    if (!inHeader && scrollEl && scrollEl.scrollTop > 2) return;
+                }
+                tracking = true;
+                startY = event.clientY;
+                lastY = event.clientY;
+                startTime = Date.now();
+                lastTime = startTime;
+                currentOffset = 0;
+                velocity = 0;
+            };
+
+            const onPointerMove = (event) => {
+                if (!tracking) return;
+                const dy = event.clientY - startY;
+                if (dy < 0 && (!event.target || !event.target.closest || !event.target.closest('.drawer-chrome'))) {
+                    if (scrollEl && scrollEl.scrollTop >= 0 && !drawer.hasAttribute('data-swiping')) {
+                        tracking = false;
+                        return;
+                    }
+                }
+                if (dy > 6 || drawer.hasAttribute('data-swiping')) {
+                    if (!drawer.hasAttribute('data-swiping')) {
+                        drawer.setAttribute('data-swiping', 'true');
+                        if (backdrop) backdrop.setAttribute('data-swiping', 'true');
+                    }
+                    const now = Date.now();
+                    const dt = Math.max(1, now - lastTime);
+                    velocity = (event.clientY - lastY) / dt;
+                    lastY = event.clientY;
+                    lastTime = now;
+                    // Downward 1:1 tracking; upward gentle rubber-band resistance.
+                    currentOffset = dy >= 0 ? dy : dy * 0.18;
+                    drawer.style.transform = `translate3d(0, ${currentOffset}px, 0)`;
+                    if (backdrop) {
+                        const height = Math.max(240, drawer.offsetHeight || 480);
+                        const progress = Math.max(0, Math.min(1, 1 - Math.max(0, currentOffset) / height));
+                        backdrop.style.opacity = String(progress);
+                    }
+                }
+            };
+
+            const finishDrag = () => {
+                if (!tracking) return;
+                tracking = false;
+                if (!drawer.hasAttribute('data-swiping')) return;
+                drawer.removeAttribute('data-swiping');
+                if (backdrop) backdrop.removeAttribute('data-swiping');
+                const height = Math.max(240, drawer.offsetHeight || 480);
+                const distanceThreshold = Math.min(120, height * 0.28);
+                const shouldDismiss = currentOffset > distanceThreshold || (velocity > 0.55 && currentOffset > 28);
+                if (shouldDismiss) {
+                    closeMobileDrawer(false);
+                } else {
+                    drawer.style.transform = '';
+                    if (backdrop) backdrop.style.opacity = '';
+                }
+            };
+
+            drawer.addEventListener('pointerdown', onPointerDown, { passive: true });
+            drawer.addEventListener('pointermove', onPointerMove, { passive: true });
+            drawer.addEventListener('pointerup', finishDrag, { passive: true });
+            drawer.addEventListener('pointercancel', finishDrag, { passive: true });
+        }
+
         function renderScreen() {
             const container = document.getElementById('screenContainer');
             if (!container) return;
             const s = gameState.screen;
+            if (s !== 'game') {
+                resetMobileUIState();
+            }
+            if (document.body && document.body.classList) {
+                document.body.classList.toggle('screen-game-active', s === 'game');
+            }
             if (s === 'menu') {
                 const hasActiveRun = !!gameState.activeRunSnapshot;
                 const canContinue = hasActiveRun && gameState.caseDataLoaded;
                 const dataError = !gameState.caseDataLoaded;
                 container.innerHTML = `
-          <div class="menu-screen">
-            <h1>值班医生模拟器</h1>
-            <div class="subtitle">虚构教学病例 · 非真实诊疗建议</div>
-            ${dataError ? '<div class="menu-error" role="alert">病例数据加载失败，请确认 data/cases.js 与 index.html 在同一目录。</div>' : ''}
-            <div class="menu-buttons">
-              <div class="menu-entry"><button class="btn-primary" id="btnCampaign" ${dataError ? 'disabled' : ''}>闯关模式</button></div>
-              <div class="menu-entry"><button class="btn-primary" id="btnEndless" ${dataError ? 'disabled' : ''}>无尽模式</button></div>
-              <div class="menu-entry">
-                <button class="btn-secondary" id="btnContinue" ${canContinue ? '' : 'disabled'}>继续游戏</button>
-                <div class="menu-entry-note">${dataError ? '病例数据不可用' : hasActiveRun ? '恢复上次未完成的班次' : '没有进行中的班次'}</div>
+          <div class="menu-screen home-menu-screen">
+            <div class="home-menu-main">
+              <h1>值班医生模拟器</h1>
+              <div class="subtitle">虚构教学病例 · 非真实诊疗建议</div>
+              ${dataError ? '<div class="menu-error" role="alert">病例数据加载失败，请确认 data/cases.js 与 index.html 在同一目录。</div>' : ''}
+              <div class="menu-buttons">
+                <div class="menu-entry"><button class="btn-primary" id="btnCampaign" ${dataError ? 'disabled' : ''}>闯关模式</button></div>
+                <div class="menu-entry"><button class="btn-primary" id="btnEndless" ${dataError ? 'disabled' : ''}>无尽模式</button></div>
+                <div class="menu-entry">
+                  <button class="btn-secondary" id="btnContinue" ${canContinue ? '' : 'disabled'}>继续游戏</button>
+                  <div class="menu-entry-note">${dataError ? '病例数据不可用' : hasActiveRun ? '恢复上次未完成的班次' : '没有进行中的班次'}</div>
+                </div>
+                <div class="menu-entry"><button class="btn-secondary" id="btnEncyclopedia">图鉴</button></div>
+                <div class="menu-entry"><button class="btn-secondary" id="btnSettings">设置</button></div>
               </div>
-              <div class="menu-entry"><button class="btn-secondary" id="btnEncyclopedia">图鉴</button></div>
-              <div class="menu-entry"><button class="btn-secondary" id="btnSettings">设置</button></div>
             </div>
+            <footer class="menu-github-footer">
+              <a class="github-repo-link" id="githubRepoLink" href="https://github.com/tianxiao123456/Doctor_Simulator" target="_blank" rel="noopener noreferrer" aria-label="前往 GitHub 查看本项目开源仓库">
+                <svg class="github-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
+                  <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+                </svg>
+                <span>开源仓库 · GitHub</span>
+              </a>
+            </footer>
           </div>`;
                 if (!dataError) {
                     document.getElementById('btnCampaign').addEventListener('click', () => {
@@ -46,16 +225,18 @@
                 document.getElementById('btnSettings').addEventListener('click', () => openSettingsModal());
             } else if (s === 'select_difficulty') {
                 container.innerHTML = `
-          <div class="menu-screen">
-            <h2>选择难度</h2>
+          <div class="menu-screen sub-screen">
+            <h2 class="screen-sticky-title">选择难度</h2>
             <div class="difficulty-grid">
               <button class="difficulty-btn ${gameState.difficulty==='easy'?'selected':''}" data-diff="easy">简单<span class="diff-desc">教程友好 · 时间×0.8</span></button>
               <button class="difficulty-btn ${gameState.difficulty==='normal'?'selected':''}" data-diff="normal">普通<span class="diff-desc">标准体验 · 时间×1.0</span></button>
               <button class="difficulty-btn ${gameState.difficulty==='hard'?'selected':''}" data-diff="hard">困难<span class="diff-desc">检索压力 · 时间×1.1</span></button>
               <button class="difficulty-btn ${gameState.difficulty==='hell'?'selected':''}" data-diff="hell">地狱<span class="diff-desc">双危重 · 时间×1.25</span></button>
             </div>
-            <button class="btn-primary" id="btnDiffNext">下一步</button>
-            <button class="btn-secondary" id="btnDiffBack">返回</button>
+            <div class="screen-footer-actions">
+              <button class="btn-primary" id="btnDiffNext">下一步</button>
+              <button class="btn-secondary" id="btnDiffBack">返回</button>
+            </div>
           </div>`;
                 document.querySelectorAll('[data-diff]').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -79,11 +260,13 @@
                     deptHtml += `<button class="dept-cell ${gameState.department===d.id?'selected':''}" data-dept="${d.id}">${d.name}</button>`;
                 });
                 container.innerHTML = `
-          <div class="menu-screen">
-            <h2>选择科室</h2>
+          <div class="menu-screen sub-screen">
+            <h2 class="screen-sticky-title">选择科室</h2>
             <div class="dept-grid">${deptHtml}</div>
-            <button class="btn-primary" id="btnDeptNext">下一步</button>
-            <button class="btn-secondary" id="btnDeptBack">返回</button>
+            <div class="screen-footer-actions">
+              <button class="btn-primary" id="btnDeptNext">下一步</button>
+              <button class="btn-secondary" id="btnDeptBack">返回</button>
+            </div>
           </div>`;
                 document.querySelectorAll('[data-dept]').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -107,14 +290,18 @@
                 const range = getShiftRange(shift);
                 const shiftLabel = shift === 'day' ? '白班 08:00–17:00' : '夜班 17:00–次日 08:00';
                 container.innerHTML = `
-          <div class="menu-screen">
-            <h2>班次确认</h2>
-            <p>科室：${getDeptName(gameState.department)}</p>
-            <p>难度：${getDifficultyName(gameState.difficulty)}</p>
-            <p>班种：${shiftLabel}</p>
-            <p>模式：${gameState.mode === 'campaign' ? '闯关' : '无尽'} · 第${gameState.shiftNumber}班</p>
-            <button class="btn-primary" id="btnStartShift">开始值班</button>
-            <button class="btn-secondary" id="btnBriefBack">返回</button>
+          <div class="menu-screen sub-screen">
+            <h2 class="screen-sticky-title">班次确认</h2>
+            <div class="briefing-card">
+              <p>科室：<strong>${getDeptName(gameState.department)}</strong></p>
+              <p>难度：<strong>${getDifficultyName(gameState.difficulty)}</strong></p>
+              <p>班种：<strong>${shiftLabel}</strong></p>
+              <p>模式：<strong>${gameState.mode === 'campaign' ? '闯关' : '无尽'} · 第${gameState.shiftNumber}班</strong></p>
+            </div>
+            <div class="screen-footer-actions">
+              <button class="btn-primary" id="btnStartShift">开始值班</button>
+              <button class="btn-secondary" id="btnBriefBack">返回</button>
+            </div>
           </div>`;
                 document.getElementById('btnStartShift').addEventListener('click', () => startShift());
                 document.getElementById('btnBriefBack').addEventListener('click', () => {
@@ -168,6 +355,7 @@
               <p>总分：<strong>${score}</strong>（${getDifficultyName(gameState.difficulty)} × ${getDifficultyMultiplier(gameState.difficulty)}${gameState.usedHintsThisShift?' × 0.55 提示局':''}）</p>
               <div class="settle-stars">${starStr}</div>
               <p>班次难度评级：${gameState.shiftRating > 0 ? '+' : ''}${gameState.shiftRating}</p>
+              ${(gameState.successfulSurgeries > 0 || gameState.wrongSurgeries > 0 || gameState.redundantSurgeries > 0) ? `<p style="font-size:12px;color:var(--muted);">手术记录：成功 ${gameState.successfulSurgeries || 0} 台${gameState.wrongSurgeries > 0 ? ' · 失误 ' + gameState.wrongSurgeries + ' 台' : ''}${gameState.redundantSurgeries > 0 ? ' · 重复 ' + gameState.redundantSurgeries + ' 台' : ''}</p>` : ''}
               ${gameState.returnHospitalCount > 0 ? `<p style="color:var(--danger);font-size:12px;">离院后病情恶化返院：${gameState.returnHospitalCount} 人次（基础分 -${Math.abs(GameScoring.getReturnHospitalPenalty(gameState.returnHospitalCount))}，受难度倍率影响）</p>` : ''}
               ${unlockHtml}
             </div>
@@ -262,76 +450,156 @@
         function renderGameHUD() {
             const container = document.getElementById('screenContainer');
             if (!container) return;
+            const prevScrollEl = document.getElementById('narrativeScroll');
+            if (prevScrollEl) {
+                mobileUIState.lastScrollTop = prevScrollEl.scrollTop || 0;
+            }
             const shiftLabel = gameState.shiftType === 'day' ? '白班' : '夜班';
             const deptName = getDeptName(gameState.department);
             const p = getSelectedPatient();
+            if (!p) {
+                mobileUIState.drawerOpen = false;
+            }
+            const compact = isCompactViewport();
+            const drawerActive = Boolean(p && mobileUIState.drawerOpen);
+            const isFreshOpen = compact && drawerActive && !mobileUIState.lastRenderedDrawerOpen;
+            const isPatientSwitch = compact && drawerActive && mobileUIState.lastRenderedDrawerOpen &&
+                mobileUIState.lastRenderedPatientId && mobileUIState.lastRenderedPatientId !== p?.uid;
+
             let narrativeHtml = '';
             if (p) {
                 const isOutpatientOrER = !!(p.slotKey && p.slotKey.startsWith('op-'));
+                const inSurgery = Boolean(p.inSurgery && p.surgeryState);
+                const lockAttr = inSurgery ? 'disabled' : '';
+                const surgeryEligibility = typeof getSurgeryEligibility === 'function'
+                    ? getSurgeryEligibility(p)
+                    : { allowed: false, reason: 'needs_admission' };
+                const surgerySoftDisabled = !inSurgery && surgeryEligibility.reason === 'needs_admission';
+                const surgeryBtnClass = `btn-secondary${surgerySoftDisabled ? ' btn-soft-disabled' : ''}`;
+                const surgeryBtnAttr = inSurgery
+                    ? 'disabled'
+                    : (surgerySoftDisabled ? 'aria-disabled="true"' : '');
+                const surgeryBtnTitle = inSurgery
+                    ? '患者正在手术中'
+                    : (surgerySoftDisabled ? '门诊患者需先收治入院，再安排手术' : '结合病情预约手术');
+                const surgeryBannerHtml = inSurgery
+                    ? `<div class="surgery-status-banner">正在进行「${escapeHtml(p.surgeryState.displayName)}」手术 · 预计 ${formatTime(p.surgeryState.completeAt)} 返回原床位（手术期间暂停危重倒计时并锁定常规操作）</div>`
+                    : '';
+                const surgeryHistoryHtml = Array.isArray(p.surgeryHistory) && p.surgeryHistory.length > 0
+                    ? `<div class="info-block"><h4>手术记录</h4>${p.surgeryHistory.map((item) => {
+                        const outcomeTag = item.outcome === 'success'
+                            ? '（术后好转）'
+                            : (item.outcome === 'redundant' ? '（重复手术）' : '（术后恶化/无指征）');
+                        return `<p>· ${escapeHtml(item.displayName)}${outcomeTag}</p>`;
+                    }).join('')}</div>`
+                    : '';
+                const criticalCountdownHtml = p.critical && !p.stabilized
+                    ? (inSurgery
+                        ? `<div style="font-size:12px;color:var(--active-text);font-weight:700;">危重 · 手术中（倒计时已暂停，剩余约 ${Math.max(0, Math.ceil(p.deathCountdown || 0))} 分钟）</div>`
+                        : `<div style="font-size:12px;color:var(--danger);font-weight:700;">危重 · 剩余约 ${Math.max(0, Math.ceil(p.deathCountdown || 0))} 分钟</div>`)
+                    : '';
                 const exitActionBtn = isOutpatientOrER
-                    ? '<button class="btn-secondary btn-finish-diag" id="btnFinishDiagnosis">结束诊断</button>'
-                    : '<button class="btn-secondary" id="btnDischarge" style="color:var(--warn);">办理出院</button>';
+                    ? `<button class="btn-exit-full btn-finish-diag" id="btnFinishDiagnosis" ${lockAttr}>结束诊断</button>`
+                    : `<button class="btn-exit-full btn-discharge-full" id="btnDischarge" ${lockAttr}>办理出院</button>`;
                 narrativeHtml = `
-          <div class="narrative-meta">
-            ${p.critical?'<span class="narrative-pill pill-critical">危重</span>':''}
-            ${p.severityTier>=4&&!p.critical?'<span class="narrative-pill pill-severe">病重</span>':''}
-            ${p.isReturned?'<span class="narrative-pill pill-returned">恶化返院</span>':''}
-            <span class="narrative-pill pill-info">${p.label}</span>
+          <div class="drawer-chrome" id="drawerChrome">
+            <div class="drawer-handle-area" aria-hidden="true"><span class="drawer-grabber"></span></div>
+            <div class="drawer-bar">
+              <span class="drawer-slot-badge">${escapeHtml(getSlotLabel(p.slotKey))}</span>
+              <span class="drawer-bar-name">${escapeHtml(p.name)} · ${p.age}岁${p.sex==='male'?'男':'女'}</span>
+              <button class="drawer-close-btn" id="btnCloseDrawer" type="button" aria-label="收起患者详情">×</button>
+            </div>
           </div>
-          <div class="narrative-title">${p.name} · ${p.age}岁${p.sex==='male'?'男':'女'}</div>
-          <div class="narrative-quote">${p.caseData.patientStatement || p.caseData.chiefComplaint}</div>
-          <div class="info-block"><h4>病历</h4><p>${p.caseData.medicalRecord}</p></div>
-          <div class="info-block"><h4>患者自述</h4><p>${p.caseData.patientStatement}</p></div>
-          ${p.hasSeenPhysicalExam?'<div class="info-block"><h4>查体</h4><p>'+p.caseData.physicalExam+'</p></div>':'<button class="btn-ghost" id="btnPhysicalExam" style="font-size:12px;">查体（10分钟）</button>'}
-          ${p.examsDone.length>0?'<div class="info-block"><h4>检查结果</h4>' + p.examsDone.map(e=>'<p>· '+e.displayName+'：'+e.result+'</p>').join('') + '</div>':''}
-          ${p.diagnosisId?'<div class="info-block"><h4>诊断</h4><p>' + (p.caseData.diagnosisOptions.find(d=>d.id===p.diagnosisId)?.label||p.diagnosisId) + (p.diagnosisCorrect===true?'（已确认）':'（有误）') + '</p></div>':''}
-          <div class="complexity-display">复杂度 ${p.complexity}</div>
-          ${p.critical&&!p.stabilized?'<div style="font-size:12px;color:var(--danger);font-weight:700;">危重 · 剩余约 ' + Math.max(0,Math.ceil(p.deathCountdown||0)) + ' 分钟</div>':''}
-          <div class="action-buttons">
-            <button class="btn-secondary" id="btnExam">开具检查</button>
-            <button class="btn-secondary" id="btnDiag">开具诊断</button>
-            <button class="btn-secondary" id="btnDrug">用药</button>
-            <button class="btn-secondary" id="btnDevice">仪器</button>
+          <div class="narrative-scroll ${isPatientSwitch ? 'patient-switching' : ''}" id="narrativeScroll">
+            <div class="narrative-meta">
+              ${inSurgery ? '<span class="narrative-pill pill-surgery">手术中</span>' : ''}
+              ${p.critical?'<span class="narrative-pill pill-critical">危重</span>':''}
+              ${p.severityTier>=4&&!p.critical?'<span class="narrative-pill pill-severe">病重</span>':''}
+              ${p.isReturned?'<span class="narrative-pill pill-returned">恶化返院</span>':''}
+              <span class="narrative-pill pill-info">${p.label}</span>
+            </div>
+            <div class="narrative-title">${p.name} · ${p.age}岁${p.sex==='male'?'男':'女'}</div>
+            ${surgeryBannerHtml}
+            <div class="narrative-quote">${p.caseData.patientStatement || p.caseData.chiefComplaint}</div>
+            <div class="info-block"><h4>病历</h4><p>${p.caseData.medicalRecord}</p></div>
+            <div class="info-block"><h4>患者自述</h4><p>${p.caseData.patientStatement}</p></div>
+            ${p.hasSeenPhysicalExam?'<div class="info-block"><h4>查体</h4><p>'+p.caseData.physicalExam+'</p></div>':`<button class="btn-ghost" id="btnPhysicalExam" style="font-size:12px;" ${lockAttr}>查体（10分钟）</button>`}
+            ${p.examsDone.length>0?'<div class="info-block"><h4>检查结果</h4>' + p.examsDone.map(e=>'<p>· '+e.displayName+'：'+e.result+'</p>').join('') + '</div>':''}
+            ${p.diagnosisId?'<div class="info-block"><h4>诊断</h4><p>' + (p.caseData.diagnosisOptions.find(d=>d.id===p.diagnosisId)?.label||p.diagnosisId) + (p.diagnosisCorrect===true?'（已确认）':'（有误）') + '</p></div>':''}
+            ${surgeryHistoryHtml}
+            <div class="complexity-display">复杂度 ${p.complexity}</div>
+            ${criticalCountdownHtml}
+          </div>
+          <div class="action-buttons ${isFreshOpen ? 'actions-entering' : ''}" id="patientActionButtons">
+            <button class="btn-secondary" id="btnExam" ${lockAttr}>开具检查</button>
+            <button class="btn-secondary" id="btnDiag" ${lockAttr}>开具诊断</button>
+            <button class="btn-secondary" id="btnDrug" ${lockAttr}>用药</button>
+            <button class="btn-secondary" id="btnDevice" ${lockAttr}>仪器</button>
             <button class="btn-secondary" id="btnConsult" disabled>会诊</button>
+            <button class="${surgeryBtnClass}" id="btnSurgery" ${surgeryBtnAttr} title="${surgeryBtnTitle}">预约手术</button>
             <button class="btn-ghost" id="btnFullChart">查看完整病历</button>
+            <button class="btn-ghost" id="btnTransfer" ${lockAttr}>收治入院/转床</button>
             ${exitActionBtn}
-            <button class="btn-ghost" id="btnTransfer">收治入院/转床</button>
           </div>`;
             } else {
-                narrativeHtml = `<div class="narrative-title">请选择患者</div>
-          <div class="info-block"><p>点击右侧诊室/病床格子查看患者详情并处理。</p></div>`;
+                narrativeHtml = `<div class="narrative-scroll" id="narrativeScroll">
+          <div class="narrative-title">请选择患者</div>
+          <div class="info-block"><p>点击右侧诊室/病床格子查看患者详情并处理。</p></div>
+        </div>`;
             }
             const opIndices = gameState.shiftType === 'night' ? [1, 2] : [1, 2, 3, 4, 5, 6];
             const notifHtml = '<div class="notification-stack" id="notifStack" aria-live="polite"></div>';
+            const drawerStateClass = drawerActive
+                ? (isFreshOpen ? 'drawer-entering' : 'drawer-open')
+                : '';
+            const backdropStateClass = drawerActive && !isFreshOpen ? 'open' : '';
+
             container.innerHTML = `
-        <div class="game-header">
-          <div>
-            <div class="dept-title">${deptName} · ${shiftLabel}</div>
-            <div class="dept-sub">假如你是今天的值班医生</div>
+        <div class="game-shell">
+          <div class="game-header">
+            <div>
+              <div class="dept-title">${deptName} · ${shiftLabel}</div>
+              <div class="dept-sub">假如你是今天的值班医生</div>
+            </div>
+            <div>
+              <div class="clock">${formatTime(gameState.gameMinutes)}</div>
+              <div class="shift-info">${gameState.shiftType==='day'?'08:00–17:00':'17:00–次日 08:00'}${gameState.overtimeActive?' · 加班中':''}</div>
+            </div>
           </div>
-          <div>
-            <div class="clock">${formatTime(gameState.gameMinutes)}</div>
-            <div class="shift-info">${gameState.shiftType==='day'?'08:00–17:00':'17:00–次日 08:00'}${gameState.overtimeActive?' · 加班中':''}</div>
+          <div class="notification-band">${notifHtml}</div>
+          <div class="main-hud">
+            <div class="drawer-backdrop ${backdropStateClass}" id="drawerBackdrop" aria-hidden="true"></div>
+            <div class="left-narrative ${drawerStateClass}" id="leftNarrative" role="${compact ? 'dialog' : 'region'}" aria-label="患者诊疗详情">${narrativeHtml}</div>
+            <div class="right-slots">
+              <div class="slot-section"><h3>${gameState.shiftType === 'night' ? '急诊留观' : '门诊'}</h3><div class="slot-grid ${gameState.shiftType === 'night' ? 'night-op-grid' : ''}">${opIndices.map(i=>renderSlotCell('op-'+String(i).padStart(2,'0'), getPatientBySlot('op-'+String(i).padStart(2,'0')), i)).join('')}</div></div>
+              <div class="slot-section"><h3>病房</h3><div class="slot-grid">${[1,2,3,4,5,6].map(i=>renderSlotCell('wd-'+String(i).padStart(2,'0'), getPatientBySlot('wd-'+String(i).padStart(2,'0')), i)).join('')}</div></div>
+            </div>
           </div>
-        </div>
-        <div class="notification-band">${notifHtml}</div>
-        <div class="main-hud">
-          <div class="left-narrative" id="leftNarrative">${narrativeHtml}</div>
-          <div class="right-slots">
-            <div class="slot-section"><h3>${gameState.shiftType === 'night' ? '急诊留观' : '门诊'}</h3><div class="slot-grid ${gameState.shiftType === 'night' ? 'night-op-grid' : ''}">${opIndices.map(i=>renderSlotCell('op-'+String(i).padStart(2,'0'), getPatientBySlot('op-'+String(i).padStart(2,'0')), i)).join('')}</div></div>
-            <div class="slot-section"><h3>病房</h3><div class="slot-grid">${[1,2,3,4,5,6].map(i=>renderSlotCell('wd-'+String(i).padStart(2,'0'), getPatientBySlot('wd-'+String(i).padStart(2,'0')), i)).join('')}</div></div>
+          <div class="hud-bottom-dock">
+            <div class="bottom-rating-bar">
+              <div class="rating-track-wrap">
+                <div class="rating-track"><div class="rating-pointer" id="ratingPointer"></div></div>
+                <div class="rating-scale"><span>100</span><span>50</span><span>0</span><span>−50</span><span>−100</span></div>
+              </div>
+              <div class="rating-current" id="ratingCurrent">当前 +100</div>
+            </div>
+            <div class="hud-more-control" id="hudMoreControl">
+              <div class="hud-more-menu ${mobileUIState.moreMenuOpen ? 'open' : ''}" id="hudMoreMenu" role="menu">
+                <button class="btn-secondary hud-menu-item" id="btnStandby15" role="menuitem" ${gameState.overtimeActive ? 'disabled' : ''}>待命15分钟</button>
+                <button class="btn-secondary hud-menu-item" id="btnStandby30" role="menuitem" ${gameState.overtimeActive ? 'disabled' : ''}>待命30分钟</button>
+                <button class="btn-ghost hud-menu-item hud-menu-leave" id="btnMenuLeave" role="menuitem">离开</button>
+              </div>
+              <button class="mobile-more-trigger ${mobileUIState.moreMenuOpen ? 'open' : ''}" id="btnMobileMore" type="button" aria-label="更多操作（待命与离开）" aria-haspopup="menu" aria-expanded="${mobileUIState.moreMenuOpen ? 'true' : 'false'}">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
+                  <circle cx="5" cy="12" r="2.2"></circle>
+                  <circle cx="12" cy="12" r="2.2"></circle>
+                  <circle cx="19" cy="12" r="2.2"></circle>
+                </svg>
+              </button>
+            </div>
           </div>
-        </div>
-        <div class="bottom-rating-bar">
-          <div class="rating-track"><div class="rating-pointer" id="ratingPointer"></div></div>
-          <div class="rating-scale"><span>100</span><span>50</span><span>0</span><span>−50</span><span>−100</span></div>
-          <div class="rating-current" id="ratingCurrent">当前 +100</div>
-        </div>
-        <div style="display:flex;gap:8px;justify-content:center;padding:6px 12px;flex-shrink:0;">
-          <button class="btn-secondary" id="btnStandby15" style="min-height:36px;font-size:11px;padding:6px 10px;" ${gameState.overtimeActive ? 'disabled' : ''}>待命15分钟</button>
-          <button class="btn-secondary" id="btnStandby30" style="min-height:36px;font-size:11px;padding:6px 10px;" ${gameState.overtimeActive ? 'disabled' : ''}>待命30分钟</button>
-          <button class="btn-ghost" id="btnMenuLeave" style="min-height:36px;font-size:11px;">离开</button>
         </div>`;
+
             document.querySelectorAll('.slot-cell').forEach(el => {
                 el.addEventListener('click', () => {
                     const key = el.dataset.slot;
@@ -339,12 +607,41 @@
                     if (pat) selectPatient(pat.uid, key);
                 });
             });
+
+            const drawer = document.getElementById('leftNarrative');
+            const backdrop = document.getElementById('drawerBackdrop');
+            const scrollEl = document.getElementById('narrativeScroll');
+            if (scrollEl && p && mobileUIState.lastRenderedPatientId === p.uid) {
+                scrollEl.scrollTop = mobileUIState.lastScrollTop || 0;
+            }
+            if (backdrop) {
+                backdrop.addEventListener('click', () => closeMobileDrawer(false));
+            }
+            const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+            if (btnCloseDrawer) {
+                btnCloseDrawer.addEventListener('click', () => closeMobileDrawer(false));
+            }
+            if (compact && drawerActive) {
+                attachDrawerDragGesture(drawer, backdrop, scrollEl);
+            }
+            if (isFreshOpen && drawer && typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => {
+                    drawer.classList.remove('drawer-entering');
+                    drawer.classList.add('drawer-open');
+                    if (backdrop && backdrop.classList) backdrop.classList.add('open');
+                });
+            }
+
             if (p) {
                 document.getElementById('btnExam').addEventListener('click', () => openExamModal(p.uid));
                 document.getElementById('btnDiag').addEventListener('click', () => openDiagnosisModal(p.uid));
                 document.getElementById('btnDrug').addEventListener('click', () => openDrugModal(p.uid));
                 document.getElementById('btnDevice').addEventListener('click', () => openDeviceModal(p.uid));
                 document.getElementById('btnConsult').addEventListener('click', () => openConsultModal(p.uid));
+                const btnSurgery = document.getElementById('btnSurgery');
+                if (btnSurgery) {
+                    btnSurgery.addEventListener('click', () => openSurgeryModal(p.uid));
+                }
                 document.getElementById('btnFullChart').addEventListener('click', () => openFullChart(p.uid));
                 const btnFinishDiag = document.getElementById('btnFinishDiagnosis');
                 if (btnFinishDiag) {
@@ -361,17 +658,35 @@
                 }
                 updateConsultButtonState(p);
             }
-            document.getElementById('btnStandby15').addEventListener('click', () => standbyTime(15));
-            document.getElementById('btnStandby30').addEventListener('click', () => standbyTime(30));
+
+            const btnMobileMore = document.getElementById('btnMobileMore');
+            if (btnMobileMore) {
+                btnMobileMore.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    setMobileMoreMenuOpen(!mobileUIState.moreMenuOpen);
+                });
+            }
+            document.getElementById('btnStandby15').addEventListener('click', () => {
+                setMobileMoreMenuOpen(false);
+                standbyTime(15);
+            });
+            document.getElementById('btnStandby30').addEventListener('click', () => {
+                setMobileMoreMenuOpen(false);
+                standbyTime(30);
+            });
             document.getElementById('btnMenuLeave').addEventListener('click', () => {
+                setMobileMoreMenuOpen(false);
                 if (confirm('确定提前离岗？未处理的危重患者可能导致严重后果。')) {
                     endShift(true);
                 }
             });
+
+            mobileUIState.lastRenderedDrawerOpen = drawerActive;
+            mobileUIState.lastRenderedPatientId = p ? p.uid : null;
+
             updateShiftRatingDisplay();
             renderNotifications();
             attachAbbrevTipListeners();
-            window.scrollTo(0, 0);
         }
 
         function renderSlotCell(slotKey, patient, index) {
@@ -387,13 +702,20 @@
                 (gameState.shiftType === 'night' ? '急诊留观' + index : '门诊' + index) :
                 '病房' + index + '床';
             let extraClass = `tier-${tier}`;
-            if (patient.critical && !patient.stabilized) extraClass += ' critical-flash';
+            const inSurgery = Boolean(patient.inSurgery && patient.surgeryState);
+            if (inSurgery) extraClass += ' in-surgery-slot';
+            if (patient.critical && !patient.stabilized && !inSurgery) extraClass += ' critical-flash';
             if (patient.isReturned) extraClass += ' returned-slot';
             if (isSelected) extraClass += ' selected';
-            return `<div class="slot-cell ${extraClass}" data-slot="${slotKey}" title="${patient.name} · ${patient.label}">
+            const slotSubtitle = inSurgery
+                ? `预计 ${formatTime(patient.surgeryState.completeAt)} 回床`
+                : patient.label;
+            const surgeryBadgeHtml = inSurgery ? '<span class="slot-surgery-badge">手术中</span>' : '';
+            return `<div class="slot-cell ${extraClass}" data-slot="${slotKey}" title="${patient.name} · ${slotSubtitle}">
+        ${surgeryBadgeHtml}
         <span class="slot-face">${faceSvg}</span>
         <span class="slot-name">${patient.name}</span>
-        <span class="slot-label">${patient.label}</span>
+        <span class="slot-label">${slotSubtitle}</span>
       </div>`;
         }
 
@@ -427,6 +749,9 @@
             gameState.correctTreatments = 0;
             gameState.stabilizedCriticals = 0;
             gameState.successfulConsults = 0;
+            gameState.successfulSurgeries = 0;
+            gameState.wrongSurgeries = 0;
+            gameState.redundantSurgeries = 0;
             gameState.unstablePrognosisCount = 0;
             gameState.completenessScoreDelta = 0;
             gameState.completenessRatingDelta = 0;
@@ -448,6 +773,7 @@
             gameState.pendingFullChartId = null;
             gameState.activeRunSnapshot = null;
             gameState.endedEarly = false;
+            resetMobileUIState();
         }
 
         function openSettingsModal() {
@@ -636,6 +962,30 @@
             } catch (e) {
                 console.warn('Load game failed', e);
             }
+        }
+
+        if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+            document.addEventListener('click', (event) => {
+                if (!mobileUIState.moreMenuOpen) return;
+                const inside = event.target && typeof event.target.closest === 'function'
+                    ? event.target.closest('#hudMoreControl')
+                    : null;
+                if (!inside) {
+                    setMobileMoreMenuOpen(false);
+                }
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key !== 'Escape') return;
+                if (mobileUIState.moreMenuOpen) {
+                    setMobileMoreMenuOpen(false);
+                    return;
+                }
+                const modal = document.getElementById('modalContainer');
+                if (modal && modal.innerHTML) return;
+                if (mobileUIState.drawerOpen && isCompactViewport()) {
+                    closeMobileDrawer(false);
+                }
+            });
         }
 
 // ========== 从外部数据文件加载病例 ==========

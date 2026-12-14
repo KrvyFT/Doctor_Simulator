@@ -224,3 +224,64 @@
             const option = (caseData.diagnosisOptions || []).find(item => item.correct);
             return option ? option.label : (caseData.title || '未知诊断');
         }
+
+        function getSurgeryById(surgeryId) {
+            return (typeof SURGERIES !== 'undefined' && SURGERIES.find(s => s.id === surgeryId)) || null;
+        }
+
+        function getSurgeryChoicesForCase(caseData) {
+            if (!caseData) {
+                return { hasSurgicalIndication: false, choices: [] };
+            }
+            const baseId = caseData.baseCaseId || String(caseData.id || '').split('__')[0];
+            const plan = (typeof CASE_SURGERY_PLANS !== 'undefined' && CASE_SURGERY_PLANS[baseId]) || null;
+            let rawChoices = [];
+            let hasSurgicalIndication = false;
+
+            if (plan && plan.correctId) {
+                hasSurgicalIndication = true;
+                const correctSurg = getSurgeryById(plan.correctId);
+                if (correctSurg) {
+                    rawChoices.push({ ...correctSurg, correct: true });
+                }
+                (plan.decoyIds || []).forEach(id => {
+                    const decoy = getSurgeryById(id);
+                    if (decoy && !rawChoices.some(c => c.id === decoy.id)) {
+                        rawChoices.push({ ...decoy, correct: false });
+                    }
+                });
+            } else {
+                const dept = caseData.department || gameState.department;
+                const decoyIds = (typeof DEPT_DEFAULT_DECOY_SURGERIES !== 'undefined' && DEPT_DEFAULT_DECOY_SURGERIES[dept]) ||
+                    ['lap_appendectomy', 'lap_cholecystectomy', 'chest_tube_drainage'];
+                decoyIds.forEach(id => {
+                    const decoy = getSurgeryById(id);
+                    if (decoy && !rawChoices.some(c => c.id === decoy.id)) {
+                        rawChoices.push({ ...decoy, correct: false });
+                    }
+                });
+            }
+
+            // Ensure exactly 3 distinct choices
+            if (typeof SURGERIES !== 'undefined') {
+                for (let i = 0; i < SURGERIES.length && rawChoices.length < 3; i++) {
+                    const candidate = SURGERIES[i];
+                    if (!rawChoices.some(c => c.id === candidate.id)) {
+                        rawChoices.push({ ...candidate, correct: false });
+                    }
+                }
+            }
+            rawChoices = rawChoices.slice(0, 3);
+
+            // Deterministic rotation by baseId so the correct surgery is not always first
+            if (rawChoices.length === 3) {
+                let hash = 0;
+                for (let i = 0; i < baseId.length; i++) {
+                    hash = (hash * 31 + baseId.charCodeAt(i)) % 997;
+                }
+                const shift = hash % 3;
+                rawChoices = rawChoices.slice(shift).concat(rawChoices.slice(0, shift));
+            }
+
+            return { hasSurgicalIndication, choices: rawChoices };
+        }

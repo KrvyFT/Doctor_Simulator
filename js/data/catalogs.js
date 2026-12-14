@@ -849,4 +849,97 @@
                 pinyinInitials: 'cj' }
         ];
 
+        const SURGERIES = [
+            // 普外科
+            { id: 'lap_appendectomy', displayName: '腹腔镜阑尾切除术', description: '切除发炎坏疽阑尾并清理腹腔渗液', durationMin: 35, category: '普外' },
+            { id: 'lap_cholecystectomy', displayName: '腹腔镜胆囊切除术（LC）', description: '切除结石或急性炎症胆囊', durationMin: 40, category: '普外' },
+            { id: 'hernia_repair', displayName: '腹股沟疝无张力修补术', description: '还纳疝内容物并修补腹壁缺损', durationMin: 40, category: '普外' },
+            { id: 'gi_perforation_repair', displayName: '急诊消化道穿孔修补术', description: '修补胃十二指肠穿孔并彻底腹腔冲洗引流', durationMin: 45, category: '普外' },
+            { id: 'strangulated_bowel_resection', displayName: '急诊剖腹探查及肠粘连松解/坏死肠切除术', description: '解除绞窄梗阻并切除失活肠管', durationMin: 50, category: '普外' },
+            { id: 'abscess_incision_drainage', displayName: '体表脓肿切开引流术', description: '切开成熟脓腔、分离间隔并通畅引流', durationMin: 25, category: '普外' },
+            { id: 'adhesiolysis_lap', displayName: '腹腔镜肠粘连松解术', description: '松解术后粘连带恢复肠道通畅', durationMin: 40, category: '普外' },
+            // 神经外科
+            { id: 'craniotomy_hematoma', displayName: '开颅血肿清除及去骨瓣减压术', description: '急诊清除颅内血肿、解除脑疝与高颅压', durationMin: 50, category: '神外' },
+            { id: 'burr_hole_drainage', displayName: '颅骨钻孔引流/脑室穿刺外引流术', description: '微创钻孔引流降颅压或清除硬膜下血肿', durationMin: 35, category: '神外' },
+            { id: 'aneurysm_coiling_clip', displayName: '颅内动脉瘤介入栓塞/夹闭术', description: '闭塞破裂动脉瘤防止蛛网膜下腔再出血', durationMin: 50, category: '神外' },
+            { id: 'microvascular_decompression', displayName: '三叉神经显微血管减压术（MVD）', description: '垫开压迫三叉神经根部的责任血管', durationMin: 45, category: '神外' },
+            { id: 'transsphenoidal_resection', displayName: '经鼻蝶窦垂体瘤微创切除术', description: '经蝶窦入路解除垂体瘤对视交叉压迫', durationMin: 45, category: '神外' },
+            // 心内科介入
+            { id: 'emergency_pci', displayName: '急诊经皮冠状动脉介入治疗（PCI）', description: '开通闭塞冠脉并置入支架挽救濒死心肌', durationMin: 40, category: '心内介入' },
+            { id: 'rf_ablation', displayName: '心脏电生理检查及射频消融术', description: '标测并消融折返旁路或异常起搏灶', durationMin: 45, category: '心内介入' },
+            { id: 'cardiac_pacemaker', displayName: '心脏起搏器/ICD 植入评估术', description: '针对严重缓慢性或恶性室性心律失常电学支持', durationMin: 40, category: '心内介入' },
+            // 消化/肝胆内镜与介入
+            { id: 'emergency_ercp', displayName: '急诊 ERCP 胆道减压取石引流术', description: '解除胆总管梗阻并引流化脓胆汁', durationMin: 40, category: '肝胆内镜' },
+            { id: 'endoscopic_hemostasis', displayName: '急诊胃镜下止血术（钛夹/套扎）', description: '直视下钛夹夹闭溃疡出血灶或套扎曲张静脉', durationMin: 35, category: '消化内镜' },
+            { id: 'malignant_stent_bypass', displayName: '结肠支架置入/姑息性造口减压术', description: '解除晚期肿瘤所致恶性肠梗阻', durationMin: 45, category: '肿瘤外科' },
+            { id: 'rectal_radical_resection', displayName: '腹腔镜直肠癌根治术', description: '规范全直肠系膜切除评估与肿瘤切除', durationMin: 50, category: '肿瘤外科' },
+            // 耳鼻喉与气道
+            { id: 'emergency_tracheotomy', displayName: '急诊气管切开/困难气道建立术', description: '迅速解除急性上气道梗阻挽救窒息风险', durationMin: 30, category: '耳鼻喉' },
+            { id: 'nasal_endoscopic_hemostasis', displayName: '鼻内镜下精准电凝止血术', description: '探查后鼻道出血点并双极电凝止血', durationMin: 30, category: '耳鼻喉' },
+            { id: 'tympanocentesis', displayName: '鼓膜穿刺/切开引流术', description: '引流中耳积脓减轻剧烈耳痛与穿孔风险', durationMin: 25, category: '耳鼻喉' },
+            // 肾内/泌尿与呼吸介入
+            { id: 'ureteral_stent_drainage', displayName: '膀胱镜输尿管双 J 管置入/造瘘引流术', description: '迅速解除上/下尿路梗阻挽救肾功能', durationMin: 35, category: '泌尿肾内' },
+            { id: 'catheter_thrombolysis_pe', displayName: '肺动脉导管定向溶栓/取栓术', description: '针对高危大面积肺栓塞快速降低肺动脉负荷', durationMin: 45, category: '呼吸介入' },
+            { id: 'chest_tube_drainage', displayName: '胸腔闭式引流术', description: '排气或引流胸腔积液改善肺复张', durationMin: 30, category: '胸外呼吸' },
+            { id: 'endoscopic_polypectomy', displayName: '内镜下黏膜切除/活检术', description: '明确消化道占位病理或切除息肉', durationMin: 35, category: '消化内镜' }
+        ];
+
+        const CASE_SURGERY_PLANS = {
+            // 普外科（全覆蓋）
+            gs_appendicitis_01: { correctId: 'lap_appendectomy', decoyIds: ['lap_cholecystectomy', 'gi_perforation_repair'] },
+            gs_cholecystitis_01: { correctId: 'lap_cholecystectomy', decoyIds: ['lap_appendectomy', 'gi_perforation_repair'] },
+            gs_hernia_01: { correctId: 'hernia_repair', decoyIds: ['lap_appendectomy', 'abscess_incision_drainage'] },
+            gs_perforation_01: { correctId: 'gi_perforation_repair', decoyIds: ['lap_cholecystectomy', 'hernia_repair'] },
+            gs_strangulated_obstruction_01: { correctId: 'strangulated_bowel_resection', decoyIds: ['lap_appendectomy', 'lap_cholecystectomy'] },
+            gs_abscess_01: { correctId: 'abscess_incision_drainage', decoyIds: ['hernia_repair', 'lap_appendectomy'] },
+            gs_asbo_01: { correctId: 'adhesiolysis_lap', decoyIds: ['lap_cholecystectomy', 'hernia_repair'] },
+            // 神经外科
+            nsurg_sdh_01: { correctId: 'craniotomy_hematoma', decoyIds: ['aneurysm_coiling_clip', 'microvascular_decompression'] },
+            nsurg_sah_01: { correctId: 'aneurysm_coiling_clip', decoyIds: ['microvascular_decompression', 'transsphenoidal_resection'] },
+            nsurg_icp_01: { correctId: 'burr_hole_drainage', decoyIds: ['microvascular_decompression', 'aneurysm_coiling_clip'] },
+            nsurg_tn_01: { correctId: 'microvascular_decompression', decoyIds: ['craniotomy_hematoma', 'transsphenoidal_resection'] },
+            nsurg_prolactinoma_01: { correctId: 'transsphenoidal_resection', decoyIds: ['craniotomy_hematoma', 'microvascular_decompression'] },
+            // 心内科介入
+            card_acs_01: { correctId: 'emergency_pci', decoyIds: ['rf_ablation', 'cardiac_pacemaker'] },
+            card_stemi_shock_01: { correctId: 'emergency_pci', decoyIds: ['rf_ablation', 'cardiac_pacemaker'] },
+            card_vt_unstable_01: { correctId: 'cardiac_pacemaker', decoyIds: ['emergency_pci', 'chest_tube_drainage'] },
+            card_psvt_01: { correctId: 'rf_ablation', decoyIds: ['emergency_pci', 'cardiac_pacemaker'] },
+            card_afib_01: { correctId: 'rf_ablation', decoyIds: ['emergency_pci', 'cardiac_pacemaker'] },
+            // 肝胆与消化内镜
+            hep_cholangitis_01: { correctId: 'emergency_ercp', decoyIds: ['lap_appendectomy', 'endoscopic_hemostasis'] },
+            hep_cholangitis_septic_01: { correctId: 'emergency_ercp', decoyIds: ['gi_perforation_repair', 'endoscopic_hemostasis'] },
+            hep_gallstone_01: { correctId: 'lap_cholecystectomy', decoyIds: ['emergency_ercp', 'gi_perforation_repair'] },
+            gi_ugib_01: { correctId: 'endoscopic_hemostasis', decoyIds: ['lap_cholecystectomy', 'adhesiolysis_lap'] },
+            gi_variceal_bleed_01: { correctId: 'endoscopic_hemostasis', decoyIds: ['gi_perforation_repair', 'emergency_ercp'] },
+            // 肿瘤外科
+            onc_rectal_01: { correctId: 'rectal_radical_resection', decoyIds: ['lap_cholecystectomy', 'hernia_repair'] },
+            onc_mbo_01: { correctId: 'malignant_stent_bypass', decoyIds: ['lap_cholecystectomy', 'abscess_incision_drainage'] },
+            // 耳鼻喉
+            ent_airway_01: { correctId: 'emergency_tracheotomy', decoyIds: ['nasal_endoscopic_hemostasis', 'tympanocentesis'] },
+            ent_epiglottitis_01: { correctId: 'emergency_tracheotomy', decoyIds: ['nasal_endoscopic_hemostasis', 'tympanocentesis'] },
+            ent_epistaxis_01: { correctId: 'nasal_endoscopic_hemostasis', decoyIds: ['emergency_tracheotomy', 'tympanocentesis'] },
+            // 肾内/泌尿与呼吸介入
+            neph_obstructive_01: { correctId: 'ureteral_stent_drainage', decoyIds: ['lap_appendectomy', 'hernia_repair'] },
+            pulm_massive_pe_01: { correctId: 'catheter_thrombolysis_pe', decoyIds: ['chest_tube_drainage', 'emergency_tracheotomy'] }
+        };
+
+        const DEPT_DEFAULT_DECOY_SURGERIES = {
+            nephrology: ['ureteral_stent_drainage', 'lap_appendectomy', 'abscess_incision_drainage'],
+            cardiology: ['emergency_pci', 'rf_ablation', 'cardiac_pacemaker'],
+            neurology: ['craniotomy_hematoma', 'burr_hole_drainage', 'aneurysm_coiling_clip'],
+            neurosurgery: ['craniotomy_hematoma', 'burr_hole_drainage', 'aneurysm_coiling_clip'],
+            endocrinology: ['lap_cholecystectomy', 'abscess_incision_drainage', 'endoscopic_polypectomy'],
+            gastroenterology: ['endoscopic_hemostasis', 'lap_cholecystectomy', 'gi_perforation_repair'],
+            oncology: ['rectal_radical_resection', 'malignant_stent_bypass', 'endoscopic_polypectomy'],
+            immunology: ['chest_tube_drainage', 'ureteral_stent_drainage', 'abscess_incision_drainage'],
+            pulmonology: ['chest_tube_drainage', 'catheter_thrombolysis_pe', 'emergency_tracheotomy'],
+            ent: ['emergency_tracheotomy', 'nasal_endoscopic_hemostasis', 'tympanocentesis'],
+            dermatology: ['abscess_incision_drainage', 'hernia_repair', 'lap_appendectomy'],
+            general_internal: ['lap_appendectomy', 'chest_tube_drainage', 'endoscopic_hemostasis'],
+            general_surgery: ['lap_appendectomy', 'lap_cholecystectomy', 'hernia_repair'],
+            hematology: ['abscess_incision_drainage', 'endoscopic_hemostasis', 'chest_tube_drainage'],
+            psychiatry: ['burr_hole_drainage', 'craniotomy_hematoma', 'emergency_tracheotomy'],
+            hepatobiliary: ['emergency_ercp', 'lap_cholecystectomy', 'endoscopic_hemostasis']
+        };
+
         // ========== STATE ==========

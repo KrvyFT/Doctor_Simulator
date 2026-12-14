@@ -132,11 +132,13 @@
                 content += '</div>';
             }
             container.innerHTML = `
-                <div class="menu-screen">
-                    <h2>图鉴</h2>
+                <div class="menu-screen sub-screen">
+                    <h2 class="screen-sticky-title">图鉴</h2>
                     <p class="subtitle">只读资料 · 给出诊断后才会收录</p>
                     ${content}
-                    <button class="btn-secondary" id="btnEncyclopediaBack">返回主菜单</button>
+                    <div class="screen-footer-actions">
+                        <button class="btn-secondary" id="btnEncyclopediaBack">返回主菜单</button>
+                    </div>
                 </div>`;
             document.getElementById('btnEncyclopediaBack').addEventListener('click', () => {
                 gameState.screen = 'menu';

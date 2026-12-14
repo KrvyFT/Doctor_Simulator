@@ -323,3 +323,98 @@ test("return-hospital penalty is applied once with a single authoritative amount
     assert.equal(GameScoring.getReturnHospitalPenalty(Infinity), 0);
     assert.equal(GameScoring.getReturnHospitalPenalty(1.5), -50);
 });
+
+test("surgery scoring handles correct (+50), wrong (-60), retry offset, and redundant (-30)", () => {
+    const state = {
+        successfulSurgeries: 0,
+        wrongSurgeries: 0,
+        redundantSurgeries: 0
+    };
+    const patient = {
+        surgeryResolved: false,
+        unoffsetWrongSurgeries: 0,
+        lastSurgeryOutcome: null
+    };
+
+    // 1. First surgery wrong -> -60
+    const wrongRes = GameScoring.applySurgeryOutcome(patient, state, {
+        correct: false,
+        hasSurgicalIndication: true
+    });
+    assert.equal(wrongRes.kind, "wrong");
+    assert.equal(wrongRes.scoreDelta, -60);
+    assert.equal(state.wrongSurgeries, 1);
+    assert.equal(patient.unoffsetWrongSurgeries, 1);
+    assert.equal(GameScoring.getSurgeryScoreDelta(state), -60);
+
+    // 2. Retry succeeds -> offsets previous wrong surgery penalty and awards +50 (net +50)
+    const retryRes = GameScoring.applySurgeryOutcome(patient, state, {
+        correct: true,
+        hasSurgicalIndication: true
+    });
+    assert.equal(retryRes.kind, "success");
+    assert.equal(retryRes.offsetWrongCount, 1);
+    assert.equal(retryRes.scoreDelta, 110);
+    assert.equal(state.wrongSurgeries, 0);
+    assert.equal(state.successfulSurgeries, 1);
+    assert.equal(patient.surgeryResolved, true);
+    assert.equal(patient.unoffsetWrongSurgeries, 0);
+    assert.equal(GameScoring.getSurgeryScoreDelta(state), 50);
+
+    // 3. Redundant surgery after success -> -30 without extra +50
+    const redundantRes = GameScoring.applySurgeryOutcome(patient, state, {
+        correct: true,
+        hasSurgicalIndication: true,
+        wasAlreadyResolved: true
+    });
+    assert.equal(redundantRes.kind, "redundant");
+    assert.equal(redundantRes.scoreDelta, -30);
+    assert.equal(state.successfulSurgeries, 1);
+    assert.equal(state.redundantSurgeries, 1);
+    assert.equal(GameScoring.getSurgeryScoreDelta(state), 20);
+});
+
+test("post-discharge monitor respects post-surgery stabilization and wrong-surgery worsening", () => {
+    const stabilizedPostSurgery = GameScoring.createPostDischargeMonitor({
+        complexity: -10,
+        severityTier: 0,
+        faceId: "F1",
+        critical: false,
+        stabilized: true,
+        needsAdmission: true,
+        diagnosisId: "dx1",
+        diagnosisCorrect: true,
+        treatmentResolved: false,
+        surgeryResolved: true,
+        lastSurgeryOutcome: "success"
+    }, {
+        nowMinutes: 600,
+        deteriorationMultiplier: 1.0,
+        source: "discharge",
+        isOutpatientOrER: false
+    });
+    assert.equal(stabilizedPostSurgery.shouldDeteriorate, false);
+    assert.equal(stabilizedPostSurgery.returnProbability, 0);
+
+    const worsenedPostSurgery = GameScoring.createPostDischargeMonitor({
+        complexity: -58,
+        severityTier: 3,
+        faceId: "F5",
+        critical: false,
+        stabilized: false,
+        needsAdmission: true,
+        diagnosisId: "dx1",
+        diagnosisCorrect: true,
+        treatmentResolved: false,
+        surgeryResolved: false,
+        lastSurgeryOutcome: "wrong"
+    }, {
+        nowMinutes: 600,
+        deteriorationMultiplier: 1.0,
+        source: "discharge",
+        isOutpatientOrER: false
+    });
+    assert.equal(worsenedPostSurgery.shouldDeteriorate, true);
+    assert.ok(worsenedPostSurgery.returnProbability > 0);
+    assert.ok(worsenedPostSurgery.returnProbability <= 0.6);
+});

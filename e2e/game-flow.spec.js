@@ -211,3 +211,186 @@ test('outpatient finish diagnosis scores in real time, shows detail modal, and r
 
     expect(pageErrors).toEqual([]);
 });
+
+test('mobile viewport shows homepage GitHub link, bottom drawer, 4x2 actions, and circular more menu', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.evaluate(() => {
+        localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify({
+            version: 1,
+            settings: { hintsEnabled: true, reduceMotion: true }
+        }));
+    });
+    await page.reload();
+
+    // Homepage shows GitHub link at the bottom; global disclaimer footer is removed.
+    const githubLink = page.locator('#githubRepoLink');
+    await expect(githubLink).toBeVisible();
+    await expect(githubLink).toContainText('开源仓库 · GitHub');
+    await expect(githubLink).toHaveAttribute('href', 'https://github.com/tianxiao123456/Doctor_Simulator');
+    await expect(githubLink).toHaveAttribute('target', '_blank');
+    await expect(page.locator('.disclaimer-footer')).toHaveCount(0);
+
+    await page.locator('#btnCampaign').click();
+    await page.locator('[data-diff="normal"]').click();
+    await page.locator('#btnDiffNext').click();
+
+    // Department grid uses 2 columns on phones.
+    const deptCols = await page.locator('.dept-grid').evaluate(el =>
+        getComputedStyle(el).gridTemplateColumns.split(' ').length
+    );
+    expect(deptCols).toBe(2);
+
+    await page.locator('#btnDeptNext').click();
+    await page.locator('#btnStartShift').click();
+
+    // GitHub link is hidden in game screen.
+    await expect(page.locator('#githubRepoLink')).toHaveCount(0);
+
+    // Slot grid uses 3 columns on mobile.
+    const slotCols = await page.locator('.slot-grid').first().evaluate(el =>
+        getComputedStyle(el).gridTemplateColumns.split(' ').length
+    );
+    expect(slotCols).toBe(3);
+
+    // Circular more button opens standby/leave menu upward.
+    const moreTrigger = page.locator('#btnMobileMore');
+    await expect(moreTrigger).toBeVisible();
+    await expect(page.locator('#hudMoreMenu')).not.toHaveClass(/open/);
+    await moreTrigger.click();
+    await expect(page.locator('#hudMoreMenu')).toHaveClass(/open/);
+    await expect(page.locator('#btnStandby15')).toBeVisible();
+    await page.locator('#btnStandby15').click();
+    await expect(page.locator('#hudMoreMenu')).not.toHaveClass(/open/);
+
+    // Clicking a patient opens the bottom drawer with 4x2 action grid; closing dismisses it.
+    const firstPatient = page.locator('.slot-cell:not(.empty-slot)').first();
+    await expect(firstPatient).toBeVisible();
+    await firstPatient.click();
+    const drawer = page.locator('#leftNarrative');
+    await expect(drawer).toHaveClass(/drawer-open/);
+    const actionCols = await page.locator('#patientActionButtons').evaluate(el =>
+        getComputedStyle(el).gridTemplateColumns.split(' ').length
+    );
+    expect(actionCols).toBe(4);
+    await expect(page.locator('#btnDiag')).toBeVisible();
+
+    await page.locator('#btnCloseDrawer').click();
+    await expect(drawer).not.toHaveClass(/drawer-open/);
+
+    expect(pageErrors).toEqual([]);
+});
+
+test('schedule surgery workflow: outpatient prompt, 3 choices, in-surgery lock, completion, and repeat warning', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.evaluate(() => {
+        localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify({
+            version: 1,
+            settings: { hintsEnabled: true, reduceMotion: true }
+        }));
+    });
+    await page.reload();
+
+    await page.locator('#btnCampaign').click();
+    await page.locator('[data-diff="normal"]').click();
+    await page.locator('#btnDiffNext').click();
+    await page.locator('[data-dept="general_surgery"]').click();
+    await page.locator('#btnDeptNext').click();
+    await page.locator('#btnStartShift').click();
+
+    // Ensure a non-critical outpatient exists to test soft-disabled surgery prompt -> admit flow.
+    const opSetup = await page.evaluate(() => {
+        let op = gameState.patients.find(p => p.status === 'active' && p.slotKey?.startsWith('op-') && !p.critical);
+        if (!op) {
+            const surgicalCase = CASES.find(c => c.id === 'gs_appendicitis') || CASES.find(c => c.department === 'general_surgery');
+            op = spawnPatient(surgicalCase, 'op-01', false);
+        }
+        selectPatient(op.uid, op.slotKey);
+        return { uid: op.uid, slotKey: op.slotKey };
+    });
+
+    const btnSurgery = page.locator('#btnSurgery');
+    await expect(btnSurgery).toBeVisible();
+    await expect(btnSurgery).toHaveClass(/btn-soft-disabled/);
+    await expect(btnSurgery).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#btnFinishDiagnosis')).toHaveClass(/btn-exit-full/);
+
+    await btnSurgery.click();
+    await expect(page.locator('.modal-panel')).toContainText('门诊患者需先收治入院，再安排手术');
+    await page.locator('.modal-actions button', { hasText: '去收治入院' }).click();
+
+    // Ensure a ward surgical patient (急性阑尾炎) is selected and test the 3-option surgery modal.
+    const wardSetup = await page.evaluate(() => {
+        const appendicitis = CASES.find(c => c.id === 'gs_appendicitis');
+        let wardP = gameState.patients.find(p => p.status === 'active' && p.slotKey?.startsWith('wd-') && p.caseData.id === 'gs_appendicitis');
+        if (!wardP) {
+            const freeSlot = findEmptySlot('ward') || 'wd-06';
+            if (getPatientBySlot(freeSlot)) {
+                const existing = getPatientBySlot(freeSlot);
+                existing.status = 'discharged';
+                existing.slotKey = null;
+            }
+            wardP = spawnPatient(appendicitis, freeSlot, false);
+        }
+        selectPatient(wardP.uid, wardP.slotKey);
+        return { uid: wardP.uid, slotKey: wardP.slotKey, beforeComplexity: wardP.complexity };
+    });
+
+    await expect(page.locator('#btnDischarge')).toHaveClass(/btn-exit-full/);
+    await expect(page.locator('#btnSurgery')).not.toHaveClass(/btn-soft-disabled/);
+    await page.locator('#btnSurgery').click();
+
+    const surgeryOptions = page.locator('.surgery-option');
+    await expect(surgeryOptions).toHaveCount(3);
+    const hintedOption = page.locator('.surgery-option.hint-highlight').first();
+    await expect(hintedOption).toBeVisible();
+    await hintedOption.click();
+    await page.locator('#surgeryConfirm').click();
+
+    // Verify in-surgery state: same slot, controls locked, full chart remains enabled.
+    await expect(page.locator('.pill-surgery')).toBeVisible();
+    await expect(page.locator('.surgery-status-banner')).toBeVisible();
+    await expect(page.locator('#btnExam')).toBeDisabled();
+    await expect(page.locator('#btnSurgery')).toBeDisabled();
+    await expect(page.locator('#btnDischarge')).toBeDisabled();
+    await expect(page.locator('#btnFullChart')).toBeEnabled();
+    await expect(page.locator(`.slot-cell[data-slot="${wardSetup.slotKey}"]`)).toHaveClass(/in-surgery-slot/);
+
+    // Advance time until surgery completes.
+    await page.locator('#btnStandby30').click();
+    await page.locator('#btnStandby30').click();
+
+    const completed = await page.evaluate((uid) => {
+        const p = gameState.patients.find(item => item.uid === uid);
+        return {
+            inSurgery: p?.inSurgery,
+            surgeryResolved: p?.surgeryResolved,
+            slotKey: p?.slotKey,
+            complexity: p?.complexity,
+            successfulSurgeries: gameState.successfulSurgeries
+        };
+    }, wardSetup.uid);
+    expect(completed.inSurgery).toBe(false);
+    expect(completed.surgeryResolved).toBe(true);
+    expect(completed.slotKey).toBe(wardSetup.slotKey);
+    expect(completed.complexity).toBeGreaterThan(wardSetup.beforeComplexity);
+    expect(completed.successfulSurgeries).toBeGreaterThanOrEqual(1);
+
+    const okNotif = page.locator('.notification-card[data-notif-type="surgery_ok"]').first();
+    await expect(okNotif).toBeVisible();
+
+    // Button stays enabled after success; reopening shows -30 repeat surgery warning.
+    await expect(page.locator('#btnSurgery')).toBeEnabled();
+    await page.locator('#btnSurgery').click();
+    await expect(page.locator('.surgery-repeat-warn')).toBeVisible();
+    await page.locator('#surgeryCancel').click();
+
+    expect(pageErrors).toEqual([]);
+});

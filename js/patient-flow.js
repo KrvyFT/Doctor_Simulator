@@ -2,6 +2,9 @@
             const p = gameState.patients.find(pp => pp.uid === patientId);
             if (!p || (p.status !== 'active' && p.status !== 'waiting')) return;
             gameState.selectedPatientId = patientId;
+            if (typeof openMobileDrawerState === 'function') {
+                openMobileDrawerState();
+            }
             renderHUD();
         }
 
@@ -255,6 +258,12 @@
                 postDischargeMonitor: null,
                 returnCount: 0,
                 isReturned: false,
+                inSurgery: false,
+                surgeryState: null,
+                surgeryResolved: false,
+                unoffsetWrongSurgeries: 0,
+                lastSurgeryOutcome: null,
+                surgeryHistory: [],
                 followupDone: false,
                 isFollowup: false
             };
@@ -301,6 +310,8 @@
                         return;
                     }
                     spawnFollowup(event.snapshot, event);
+                } else if (event.type === 'surgery_complete') {
+                    completePatientSurgery(event.patientId, { earlyAtHandoff: false });
                 }
             });
             gameState.gameMinutes = finalMinutes;
@@ -633,9 +644,137 @@
             );
         }
 
+        function schedulePatientSurgery(patientId, chosenSurgery, hasSurgicalIndication) {
+            const p = gameState.patients.find(pp => pp.uid === patientId);
+            if (!p || p.status !== 'active' || p.inSurgery || !chosenSurgery) return;
+
+            const durationMin = Math.max(15, Number(chosenSurgery.durationMin || 35));
+            const wasAlreadyResolved = Boolean(p.surgeryResolved);
+            p.inSurgery = true;
+            p.surgeryState = {
+                surgeryId: chosenSurgery.id,
+                displayName: chosenSurgery.displayName,
+                correct: Boolean(chosenSurgery.correct),
+                hasSurgicalIndication: Boolean(hasSurgicalIndication),
+                wasAlreadyResolved,
+                scheduledAt: gameState.gameMinutes,
+                durationMin,
+                completeAt: gameState.gameMinutes + 10 + durationMin
+            };
+
+            advanceTime(10, 'surgery_prep');
+
+            // If advancing 10 min already ended the shift, settlePendingSurgeriesForHandoff settled it.
+            if (gameState.screen !== 'game' || !p.inSurgery || !p.surgeryState) return;
+
+            const completeAt = gameState.gameMinutes + durationMin;
+            p.surgeryState.completeAt = completeAt;
+            addScheduledEvent('surgery_complete', completeAt, { patientId: p.uid });
+            pushNotification(
+                'surgery_sched',
+                p.uid,
+                p.slotKey,
+                `已预约手术：${chosenSurgery.displayName} · 预计 ${formatTime(completeAt)} 回床`
+            );
+            saveGame();
+            renderHUD();
+        }
+
+        function completePatientSurgery(patientId, options = {}) {
+            const p = gameState.patients.find(pp => pp.uid === patientId);
+            if (!p || !p.inSurgery || !p.surgeryState) return null;
+
+            const state = p.surgeryState;
+            const earlyAtHandoff = Boolean(options.earlyAtHandoff);
+            p.inSurgery = false;
+            p.surgeryState = null;
+            if (!Array.isArray(p.surgeryHistory)) p.surgeryHistory = [];
+
+            // Remove any leftover scheduled surgery_complete events for this patient.
+            gameState.scheduledEvents = gameState.scheduledEvents.filter(
+                event => !(event && event.type === 'surgery_complete' && event.patientId === p.uid)
+            );
+
+            const outcome = GameScoring.applySurgeryOutcome(p, gameState, {
+                correct: state.correct,
+                hasSurgicalIndication: state.hasSurgicalIndication,
+                wasAlreadyResolved: state.wasAlreadyResolved
+            });
+
+            let summaryText = '';
+            let notifType = 'surgery_ok';
+
+            if (outcome.kind === 'redundant') {
+                p.complexity = Math.max(-100, (p.complexity || -20) - 6);
+                p.severityTier = getSeverityTier(p.complexity);
+                notifType = 'surgery_warn';
+                summaryText = `${state.displayName}（重复手术，基础分 -30）`;
+            } else if (outcome.kind === 'success') {
+                const wasCriticalUnstable = Boolean(p.critical && !p.stabilized);
+                p.complexity = Math.min(-10, (p.complexity || -50) + 35);
+                p.severityTier = getSeverityTier(p.complexity);
+                p.stabilized = true;
+                p.unstable = false;
+                if (p.critical) {
+                    if (wasCriticalUnstable) gameState.stabilizedCriticals++;
+                    p.deathCountdown = null;
+                    p.countdownNotified = false;
+                } else if (p.canBecomeCritical) {
+                    p.criticalPrevented = true;
+                }
+                p.faceId = getDisplayFace(null, p.severityTier);
+                notifType = 'surgery_ok';
+                const offsetNote = outcome.offsetWrongCount > 0 ? '，已抵消此前手术失误扣分' : '';
+                summaryText = `${state.displayName} 术式得当，病情明显好转（+50分${offsetNote}）`;
+            } else {
+                p.complexity = Math.max(-100, (p.complexity || -30) - 16);
+                p.severityTier = Math.min(5, Math.max(getSeverityTier(p.complexity), (p.severityTier || 0) + 1));
+                p.stabilized = false;
+                p.unstable = true;
+                p.faceId = getDisplayFace(null, p.severityTier);
+                if (p.critical) {
+                    const baseCd = p.deathCountdown ?? getDeathCountdown(gameState.difficulty);
+                    p.deathCountdown = Math.max(15, baseCd - 15);
+                    p.countdownNotified = false;
+                }
+                notifType = 'surgery_warn';
+                summaryText = outcome.kind === 'unindicated'
+                    ? `${state.displayName} 无手术指征过度手术，病情加重（-60分）`
+                    : `${state.displayName} 术式不当，术后病情恶化（-60分，可重新预约补救）`;
+            }
+
+            p.surgeryHistory.push({
+                surgeryId: state.surgeryId,
+                displayName: state.displayName,
+                kind: outcome.kind,
+                summary: summaryText,
+                completedAt: formatTime(gameState.gameMinutes),
+                earlyAtHandoff
+            });
+
+            calculateShiftRating();
+            updateShiftRatingDisplay();
+            calculateScore();
+
+            if (!earlyAtHandoff && gameState.screen === 'game') {
+                pushNotification(notifType, p.uid, p.slotKey, summaryText);
+                saveGame();
+                renderHUD();
+            }
+            return outcome;
+        }
+
+        function settlePendingSurgeriesForHandoff() {
+            gameState.patients.forEach(p => {
+                if (p && p.inSurgery && p.surgeryState) {
+                    completePatientSurgery(p.uid, { earlyAtHandoff: true });
+                }
+            });
+        }
+
         function handleFinishDiagnosis(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p || p.status !== 'active') return;
+            if (!p || p.status !== 'active' || p.inSurgery) return;
             const isOutpatientOrER = !!(p.slotKey && p.slotKey.startsWith('op-'));
             if (!isOutpatientOrER) {
                 handleDischarge(patientId);
@@ -733,7 +872,7 @@
 
         function handleDischarge(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p || p.status !== 'active') return;
+            if (!p || p.status !== 'active' || p.inSurgery) return;
             const unstableFaceIds = ['F3', 'F4', 'F5', 'F6', 'F7'];
             const isUnstable = unstableFaceIds.includes(p.faceId) ||
                 (p.faceId === 'F8' && !p.stabilized);
@@ -779,11 +918,13 @@
 
         function showUrgentWardVacate(p) {
             const wardPatients = gameState.patients
-                .filter(item => item.status === 'active' && item.slotKey?.startsWith('wd-'))
+                .filter(item => item.status === 'active' && item.slotKey?.startsWith('wd-') && !item.inSurgery)
                 .sort((a, b) => a.slotKey.localeCompare(b.slotKey));
             let html = `<div class="modal-header"><h2>加急腾床 · ${escapeHtml(p.name)}</h2>
                 <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
-                <div class="modal-body"><p>请选择一名当前病房患者办理出院：</p>`;
+                <div class="modal-body">${wardPatients.length
+                    ? '<p>请选择一名当前病房患者办理出院：</p>'
+                    : '<p>当前病房患者均在手术中，暂无法加急腾床。</p>'}`;
             wardPatients.forEach(patient => {
                 html += `<div class="short-list-option" data-urgent-discharge-uid="${escapeHtml(patient.uid)}" role="button" tabindex="0" style="cursor:pointer;">
                     <span>${escapeHtml(patient.name)}</span>
@@ -819,7 +960,7 @@
 
         function handleTransfer(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p || p.status !== 'active') return;
+            if (!p || p.status !== 'active' || p.inSurgery) return;
             const freeWard = findFreeSlot(true, false);
             const alreadyInWard = p.slotKey?.startsWith('wd-');
             if (!alreadyInWard) {
@@ -923,6 +1064,12 @@
                 if (p.diagnosisId) {
                     const diagnosis = caseData.diagnosisOptions.find(d => d.id === p.diagnosisId);
                     supplements.push(`值班医师诊断：${diagnosis ? diagnosis.label : p.diagnosisId}`);
+                }
+                if (p.inSurgery && p.surgeryState) {
+                    supplements.push(`手术中：${p.surgeryState.displayName}（预计 ${formatTime(p.surgeryState.completeAt)} 回床）`);
+                }
+                if (Array.isArray(p.surgeryHistory) && p.surgeryHistory.length) {
+                    supplements.push(`手术记录：${p.surgeryHistory.map(s => `${s.completedAt} ${s.summary}`).join('；')}`);
                 }
                 html += `<section class="chart-supplement"><h3>本次就诊补充</h3>
                     ${supplements.length ? supplements.map(text => `<p>${escapeHtml(text)}</p>`).join('') : '<p>暂无补充记录。</p>'}
