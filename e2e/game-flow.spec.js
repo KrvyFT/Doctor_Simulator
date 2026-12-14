@@ -306,14 +306,14 @@ test('schedule surgery workflow: outpatient prompt, 3 choices, in-surgery lock, 
     await page.locator('#btnStartShift').click();
 
     // Ensure a non-critical outpatient exists to test soft-disabled surgery prompt -> admit flow.
-    const opSetup = await page.evaluate(() => {
+    await page.evaluate(() => {
         let op = gameState.patients.find(p => p.status === 'active' && p.slotKey?.startsWith('op-') && !p.critical);
         if (!op) {
-            const surgicalCase = CASES.find(c => c.id === 'gs_appendicitis_01') || CASES.find(c => c.department === 'general_surgery');
-            op = spawnPatient(surgicalCase, 'op-01', false);
+            const opCase = getCasePool('general_surgery').find(c => !c.critical && !c.needsAdmission);
+            if (!opCase) throw new Error('No outpatient case found in general_surgery');
+            op = spawnPatient(opCase, { allowVariant: true });
         }
         selectPatient(op.uid, op.slotKey);
-        return { uid: op.uid, slotKey: op.slotKey };
     });
 
     const btnSurgery = page.locator('#btnSurgery');
@@ -333,18 +333,25 @@ test('schedule surgery workflow: outpatient prompt, 3 choices, in-surgery lock, 
 
     // Ensure a ward surgical patient (急性阑尾炎) is selected and test the 3-option surgery modal.
     const wardSetup = await page.evaluate(() => {
-        const appendicitis = CASES.find(c => c.id === 'gs_appendicitis_01');
-        if (!appendicitis) throw new Error('gs_appendicitis_01 not found in CASES');
-        let wardP = gameState.patients.find(p => p.status === 'active' && p.slotKey?.startsWith('wd-') && p.caseData.id === 'gs_appendicitis_01');
+        const pool = getCasePool('general_surgery');
+        const appendicitis = pool.find(c => c.id === 'gs_appendicitis_01');
+        if (!appendicitis) throw new Error('gs_appendicitis_01 not found in general_surgery pool');
+        let wardP = gameState.patients.find(p =>
+            p.status === 'active' &&
+            p.slotKey?.startsWith('wd-') &&
+            getSurgeryChoicesForCase(p.caseData).hasSurgicalIndication
+        );
         if (!wardP) {
-            const freeSlot = findEmptySlot('ward') || 'wd-06';
-            if (getPatientBySlot(freeSlot)) {
-                const existing = getPatientBySlot(freeSlot);
-                existing.status = 'discharged';
-                existing.slotKey = null;
+            wardP = spawnPatient(appendicitis, { allowVariant: true });
+            if (wardP && (!wardP.slotKey || !wardP.slotKey.startsWith('wd-'))) {
+                const freeWard = findFreeSlot(true, false);
+                if (freeWard) {
+                    wardP.slotKey = freeWard;
+                    wardP.status = 'active';
+                }
             }
-            wardP = spawnPatient(appendicitis, freeSlot, false);
         }
+        if (!wardP || !wardP.slotKey) throw new Error('Failed to prepare ward surgical patient');
         selectPatient(wardP.uid, wardP.slotKey);
         return { uid: wardP.uid, slotKey: wardP.slotKey, beforeComplexity: wardP.complexity };
     });
