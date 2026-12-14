@@ -168,7 +168,7 @@
               <p>总分：<strong>${score}</strong>（${getDifficultyName(gameState.difficulty)} × ${getDifficultyMultiplier(gameState.difficulty)}${gameState.usedHintsThisShift?' × 0.55 提示局':''}）</p>
               <div class="settle-stars">${starStr}</div>
               <p>班次难度评级：${gameState.shiftRating > 0 ? '+' : ''}${gameState.shiftRating}</p>
-              ${gameState.returnHospitalCount > 0 ? `<p style="color:var(--danger);font-size:12px;">离院后病情恶化返院：${gameState.returnHospitalCount} 人次（总分 -${gameState.returnHospitalCount * 50}）</p>` : ''}
+              ${gameState.returnHospitalCount > 0 ? `<p style="color:var(--danger);font-size:12px;">离院后病情恶化返院：${gameState.returnHospitalCount} 人次（基础分 -${Math.abs(GameScoring.getReturnHospitalPenalty(gameState.returnHospitalCount))}，受难度倍率影响）</p>` : ''}
               ${unlockHtml}
             </div>
             ${tipsHtml?'<div style="text-align:left;margin:8px 0;"><h4 style="font-weight:700;font-size:13px;">最容易被忽略</h4><ul style="padding-left:20px;font-size:12px;">'+tipsHtml+'</ul></div>':''}

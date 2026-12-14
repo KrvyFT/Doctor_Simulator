@@ -51,3 +51,13 @@ test("all extracted modules are present and non-empty", () => {
     assert.match(clinical, /GameScoring\.isTreatmentResolved\(p\)/);
     assert.match(clinical, /GameScoring\.recordTreatmentSuccess\(p, gameState\)/);
 });
+
+test("return-hospital penalty is shared by final scoring and settlement display, not shift rating", () => {
+    const shiftEngine = read("js/shift-engine.js");
+    const screens = read("js/screens.js");
+    assert.match(shiftEngine, /GameScoring\.getReturnHospitalPenalty\(gameState\.returnHospitalCount\)/);
+    assert.doesNotMatch(shiftEngine, /returnPenalty/);
+    assert.match(screens, /Math\.abs\(GameScoring\.getReturnHospitalPenalty\(gameState\.returnHospitalCount\)\)/);
+    assert.match(screens, /基础分 -/);
+    assert.match(screens, /受难度倍率影响/);
+});
