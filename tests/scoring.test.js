@@ -182,9 +182,136 @@ test("post-discharge 5-minute monitor triggers return on severe deterioration an
     const untreatedMonitor = GameScoring.createPostDischargeMonitor(untreatedPatient, {
         nowMinutes: 500, deteriorationMultiplier: 1.0, source: "finish_diagnosis", isOutpatientOrER: true
     });
-    const untreatedOutcome = GameScoring.advancePostDischargeMonitor(untreatedMonitor, 15);
+    assert.ok(untreatedMonitor.returnProbability > 0);
+    assert.ok(untreatedMonitor.returnProbability <= GameScoring.MAX_DETERIORATION_RETURN_PROBABILITY);
+    const untreatedOutcome = GameScoring.advancePostDischargeMonitor(untreatedMonitor, 15, {
+        randomFn: () => 0.1
+    });
     assert.equal(untreatedOutcome.triggered, true);
     assert.equal(untreatedMonitor.elapsedMinutes, 5);
+});
+
+test("post-discharge absolute redline is lowered to -70", () => {
+    assert.equal(GameScoring.SEVERE_RETURN_COMPLEXITY_REDLINE, -70);
+
+    // Previously <= -50 would trigger the absolute redline even on mild drop;
+    // at -52 dropping by 4 to -56 (same tier 3, totalDrop < 10) it must NOT trigger.
+    const midSeverityMonitor = {
+        active: true,
+        windowMinutes: 5,
+        elapsedMinutes: 0,
+        baselineComplexity: -52,
+        baselineSeverityTier: 3,
+        baselineCritical: false,
+        currentComplexity: -52,
+        currentSeverityTier: 3,
+        currentCritical: false,
+        canBecomeCritical: false,
+        stabilizedAtDischarge: false,
+        shouldDeteriorate: true,
+        deteriorationRatePerMin: 0.8,
+        returnProbability: 0.6,
+        triggered: false,
+        triggerReason: null
+    };
+    const midOutcome = GameScoring.advancePostDischargeMonitor(midSeverityMonitor, 5, {
+        randomFn: () => 0.0
+    });
+    assert.equal(midOutcome.triggered, false);
+    assert.equal(midOutcome.expired, true);
+    assert.equal(midSeverityMonitor.currentComplexity, -56);
+
+    // Dropping below the lowered -70 redline (-67 -> -71, drop = 4) triggers the redline.
+    const severeRedlineMonitor = {
+        ...midSeverityMonitor,
+        active: true,
+        elapsedMinutes: 0,
+        baselineComplexity: -67,
+        baselineSeverityTier: 4,
+        currentComplexity: -67,
+        currentSeverityTier: 4,
+        accumulatedDrop: 0,
+        returnRolled: false,
+        returnRoll: null,
+        deterioratedWithoutReturn: false
+    };
+    const redlineOutcome = GameScoring.advancePostDischargeMonitor(severeRedlineMonitor, 5, {
+        randomFn: () => 0.0
+    });
+    assert.equal(redlineOutcome.triggered, true);
+    assert.equal(severeRedlineMonitor.triggerReason, "离院后病情跌破警戒线");
+    assert.ok(severeRedlineMonitor.currentComplexity <= -70);
+});
+
+test("post-discharge deterioration return is probabilistic and overall return ratio never exceeds 60%", () => {
+    assert.equal(GameScoring.MAX_DETERIORATION_RETURN_PROBABILITY, 0.6);
+
+    const profiles = [
+        // Critical unstable (highest risk)
+        {
+            complexity: -88, severityTier: 4, faceId: "F6",
+            critical: true, stabilized: false, needsAdmission: true,
+            diagnosisId: null, diagnosisCorrect: null, treatmentResolved: false
+        },
+        // Untreated + undiagnosed outpatient
+        {
+            complexity: -32, severityTier: 2, faceId: "F3",
+            critical: false, stabilized: false, needsAdmission: false,
+            diagnosisId: null, diagnosisCorrect: null, treatmentResolved: false
+        },
+        // Diagnosed correctly but untreated
+        {
+            complexity: -28, severityTier: 1, faceId: "F2",
+            critical: false, stabilized: false, needsAdmission: false,
+            diagnosisId: "dx1", diagnosisCorrect: true, treatmentResolved: false
+        },
+        // Misdiagnosed with worsening
+        {
+            complexity: -40, severityTier: 2, faceId: "F3",
+            critical: false, stabilized: false, needsAdmission: false,
+            diagnosisId: "wrong", diagnosisCorrect: false, treatmentResolved: false,
+            treatOutcome: "worsened"
+        }
+    ];
+
+    let totalTriggered = 0;
+    const samplesPerProfile = 250;
+    profiles.forEach(profile => {
+        let profileTriggered = 0;
+        for (let i = 0; i < samplesPerProfile; i++) {
+            const monitor = GameScoring.createPostDischargeMonitor(profile, {
+                nowMinutes: 600,
+                deteriorationMultiplier: 1.0,
+                source: "finish_diagnosis",
+                isOutpatientOrER: true
+            });
+            assert.ok(monitor.returnProbability <= 0.6, "individual probability must never exceed 60%");
+            const outcome = GameScoring.advancePostDischargeMonitor(monitor, 5, {
+                randomFn: () => (i + 0.5) / samplesPerProfile
+            });
+            if (outcome.triggered) {
+                profileTriggered++;
+                totalTriggered++;
+            } else {
+                assert.equal(outcome.expired, true);
+                assert.equal(monitor.active, false);
+                assert.equal(monitor.deterioratedWithoutReturn, true);
+                // Advancing further after probability miss must not re-roll or trigger.
+                const replay = GameScoring.advancePostDischargeMonitor(monitor, 10, {
+                    randomFn: () => 0.0
+                });
+                assert.equal(replay.triggered, false);
+            }
+        }
+        assert.ok(
+            profileTriggered / samplesPerProfile <= 0.6,
+            "per-profile return ratio must be <= 60%"
+        );
+    });
+
+    const overallRatio = totalTriggered / (profiles.length * samplesPerProfile);
+    assert.ok(overallRatio > 0.3, "deteriorating patients should still return meaningfully");
+    assert.ok(overallRatio <= 0.6, "overall deterioration return ratio must never exceed 60%");
 });
 
 test("return-hospital penalty is applied once with a single authoritative amount", () => {

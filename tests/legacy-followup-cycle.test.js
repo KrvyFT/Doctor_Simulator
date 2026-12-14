@@ -32,12 +32,16 @@ const NO_RETURN = {
     }
 };
 
-function spawnDischarged(game, fixture) {
+function spawnDischarged(game, fixture, returnRoll = 0.1) {
     const caseData = game.run("getCaseById('" + fixture.caseId + "')");
     const patient = game.run("spawnPatient")(caseData, { allowVariant: true });
     const live = patientById(game, patient.uid);
     Object.assign(live, fixture.tweak);
     game.run("handleFinishDiagnosis")(patient.uid);
+    if (live.postDischargeMonitor && returnRoll !== undefined) {
+        live.postDischargeMonitor.returnRoll = returnRoll;
+        game.run("saveGame")();
+    }
     // handleFinishDiagnosis() also draws the real 5%/15% follow-up probability.
     // These tests pin lifecycle behaviour, so the random draw is discarded and
     // replaced by the authored event below; the scheduling code itself is not
@@ -312,7 +316,9 @@ test("a later discharge cycle is not blocked or cancelled by a leftover event of
     assert.equal(staleIds.length, 1);
 
     game.run("handleFinishDiagnosis")(uid);
-    const secondCycle = patientById(game, uid).dischargeCycleId;
+    const secondPatient = patientById(game, uid);
+    secondPatient.postDischargeMonitor.returnRoll = 0.1;
+    const secondCycle = secondPatient.dischargeCycleId;
     assert.notEqual(secondCycle, firstCycle, "a new discharge opens a new cycle identity");
     const survivorIds = followupEvents(game).map(event => event.id);
     assert.equal(
@@ -343,6 +349,7 @@ test("a follow-up event left over from an earlier cycle cannot spawn during a la
     const { game, uid } = startGame(RETURN_WITHIN_WINDOW);
     game.run("advanceTime")(5, "standby");
     game.run("handleFinishDiagnosis")(uid);
+    patientById(game, uid).postDischargeMonitor.returnRoll = 0.1;
 
     // Event of cycle #1 injected after cycle #2 started (a restored or edited save).
     const live = patientById(game, uid);

@@ -36,10 +36,15 @@ function makeMonitor(overrides = {}) {
 
 // Spawn the deterministic outpatient fixture and run it through the real
 // "finish diagnosis" path, which installs the post-discharge monitor.
-function spawnUntreatedOutpatient(game) {
+function spawnUntreatedOutpatient(game, returnRoll = 0.1) {
     const caseData = game.run("getCaseById('neph_iga_01')");
     const patient = game.run("spawnPatient")(caseData, { allowVariant: true });
     game.run("handleFinishDiagnosis")(patient.uid);
+    const live = patientById(game, patient.uid);
+    if (live?.postDischargeMonitor && returnRoll !== undefined) {
+        live.postDischargeMonitor.returnRoll = returnRoll;
+        game.run("saveGame")();
+    }
     return patient;
 }
 
@@ -88,11 +93,11 @@ test("monitoring accumulates in multiple increments and trips exactly at the fiv
     const monitor = makeMonitor();
     assert.equal(monitor.windowMinutes, 5);
 
-    const afterTwo = GameScoring.advancePostDischargeMonitor(monitor, 2);
+    const afterTwo = GameScoring.advancePostDischargeMonitor(monitor, 2, { randomFn: () => 0.1 });
     assert.equal(afterTwo.triggered, false, "two minutes alone must not trigger the return");
     assert.equal(monitor.elapsedMinutes, 2);
 
-    const afterThree = GameScoring.advancePostDischargeMonitor(monitor, 3);
+    const afterThree = GameScoring.advancePostDischargeMonitor(monitor, 3, { randomFn: () => 0.1 });
     assert.equal(monitor.elapsedMinutes, 5);
     assert.equal(afterThree.triggered, true, "the third minute of the pair crosses the threshold");
     assert.equal(afterThree.expired, false);
@@ -103,14 +108,14 @@ test("a monitored patient is not recalled before the deterioration threshold is 
     const monitor = makeMonitor(SLOW_DETERIORATION);
     assert.equal(monitor.deteriorationRatePerMin, 2.2);
 
-    const outcome = GameScoring.advancePostDischargeMonitor(monitor, 4);
+    const outcome = GameScoring.advancePostDischargeMonitor(monitor, 4, { randomFn: () => 0.1 });
     assert.equal(outcome.triggered, false, "four minutes of slow deterioration stays below the threshold");
     assert.equal(outcome.expired, false);
     assert.equal(monitor.elapsedMinutes, 4);
     assert.equal(monitor.triggered, false);
     assert.ok(Math.round(monitor.accumulatedDrop) < 10);
 
-    const boundary = GameScoring.advancePostDischargeMonitor(monitor, 1);
+    const boundary = GameScoring.advancePostDischargeMonitor(monitor, 1, { randomFn: () => 0.1 });
     assert.equal(boundary.triggered, true, "the fifth minute crosses the threshold");
 });
 
@@ -132,10 +137,10 @@ test("monitoring beyond five minutes closes the window without overshooting it",
 
 test("repeated time advancement after a return event cannot trigger the same monitor twice", () => {
     const monitor = makeMonitor();
-    assert.equal(GameScoring.advancePostDischargeMonitor(monitor, 5).triggered, true);
+    assert.equal(GameScoring.advancePostDischargeMonitor(monitor, 5, { randomFn: () => 0.1 }).triggered, true);
 
     const firstReason = monitor.triggerReason;
-    const replay = GameScoring.advancePostDischargeMonitor(monitor, 5);
+    const replay = GameScoring.advancePostDischargeMonitor(monitor, 5, { randomFn: () => 0.1 });
     assert.equal(replay.triggered, false);
     assert.equal(replay.expired, false);
     assert.equal(monitor.triggerReason, firstReason, "the reason of the original event is preserved");
@@ -224,12 +229,35 @@ test("each new discharge event can produce at most one further return and penalt
 
     // The returned patient is active again; finish the diagnosis without treatment.
     game.run("handleFinishDiagnosis")(patient.uid);
-    assert.equal(patientById(game, patient.uid).status, "discharged");
+    const secondDischarge = patientById(game, patient.uid);
+    assert.equal(secondDischarge.status, "discharged");
+    secondDischarge.postDischargeMonitor.returnRoll = 0.1;
 
     game.run("advanceTime")(5, "standby");
     assert.equal(game.state.returnHospitalCount, 2, "a genuinely new discharge event produces a second return");
     assert.equal(patientById(game, patient.uid).returnCount, 2);
     assert.equal(GameScoring.getReturnHospitalPenalty(game.state.returnHospitalCount), -100);
+});
+
+test("a deteriorating outpatient that misses the return probability stays discharged without penalty", () => {
+    const game = createGame();
+    resetRun(game);
+
+    const patient = spawnUntreatedOutpatient(game, 0.95);
+    game.run("advanceTime")(5, "standby");
+
+    const afterMiss = patientById(game, patient.uid);
+    assert.equal(afterMiss.status, "discharged");
+    assert.equal(afterMiss.returnCount, 0);
+    assert.equal(afterMiss.postDischargeMonitor.active, false);
+    assert.equal(afterMiss.postDischargeMonitor.triggered, false);
+    assert.equal(afterMiss.postDischargeMonitor.deterioratedWithoutReturn, true);
+    assert.equal(game.state.returnHospitalCount, 0);
+
+    // Further time advancement must not trigger a delayed return.
+    game.run("advanceTime")(20, "standby");
+    assert.equal(game.state.returnHospitalCount, 0);
+    assert.equal(patientById(game, patient.uid).status, "discharged");
 });
 
 // ---------------------------------------------------------------------------
