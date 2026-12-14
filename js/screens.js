@@ -7,6 +7,69 @@
             isClosingDrawer: false
         };
 
+        const HOME_DUTY_TIPS = [
+            '病房患者与急诊危重患者可直接预约手术；普通门诊需先收治入院再安排手术。',
+            '门诊点击「结束诊断」不消耗班次时间，但未稳妥处置的患者可能在 5 分钟内病情恶化返院。',
+            '手术中患者会保留原床位并暂停危重倒计时，期间仍可随时翻阅完整病历。',
+            '若首次误选了错误术式，再次预约并做对手术将自动抵消此前失误扣分。',
+            '病历和检查报告中带虚线下划线的医学缩写（如 ECG、CT、BNP）均可点击查看中文释义。',
+            '诊断出超出本科诊疗范围的疾病后，「会诊」按钮会自动点亮，请对口科室协助可稳妥得分。',
+            '危重患者若未及时稳定，死亡倒计时归零将直接导致死亡；白班与夜班危重节奏有所不同。',
+            '在困难/地狱难度下，药房和仪器列表支持直接输入拼音首字母快速检索。',
+            '已做对手术的患者按钮不会置灰，但若无指征再次重复预约手术将按过度医疗扣分。',
+            '交班时刻仍有手术进行中的患者会在交班时自动提前结算，无需担心卡住班次。',
+            '开启设置中的「提示」可标出正确诊断、用药、仪器与术式，适合熟悉临床流程，本班总分 ×0.55。',
+            '图鉴会自动收录你在值班中遇到过的病例及其标准诊疗方案，随时可以回顾复盘。'
+        ];
+
+        let homeTipIndex = Math.floor(Math.random() * HOME_DUTY_TIPS.length);
+
+        function getHomeDashboardStats() {
+            const deptList = typeof DEPARTMENTS !== 'undefined' && Array.isArray(DEPARTMENTS) ? DEPARTMENTS : [];
+            const deptCount = deptList.length || 16;
+            let totalCases = 0;
+            if (typeof window !== 'undefined' && window.CASES_DATA) {
+                Object.values(window.CASES_DATA).forEach(list => {
+                    if (Array.isArray(list)) totalCases += list.length;
+                });
+            }
+            const unlocked = Array.isArray(gameState.unlockedLevels) && gameState.unlockedLevels.length
+                ? gameState.unlockedLevels
+                : ['L01'];
+            let maxLevelNum = 1;
+            unlocked.forEach(code => {
+                const match = String(code).match(/(\d+)/);
+                if (match) maxLevelNum = Math.max(maxLevelNum, parseInt(match[1], 10));
+            });
+            const levelLabel = 'L' + String(Math.min(8, Math.max(1, maxLevelNum))).padStart(2, '0');
+            const totalStars = Object.values(gameState.levelStars || {}).reduce(
+                (sum, val) => sum + (Number.isFinite(Number(val)) ? Math.max(0, Number(val)) : 0),
+                0
+            );
+            const endlessBest = Math.max(0, Math.floor(Number(gameState.endlessBestShifts || 0)));
+            const collectedCases = Object.keys(gameState.encyclopedia || {}).length;
+            const collectionPct = totalCases > 0 ? Math.min(100, Math.round((collectedCases / totalCases) * 100)) : 0;
+            return {
+                deptCount,
+                totalCases,
+                levelLabel,
+                totalStars,
+                endlessBest,
+                collectedCases,
+                collectionPct
+            };
+        }
+
+        function formatActiveRunSummary(run) {
+            if (!run) return '没有进行中的班次';
+            const dept = typeof getDeptName === 'function' ? getDeptName(run.department) : (run.department || '值班中');
+            const shiftLabel = run.shiftType === 'night' ? '夜班' : '白班';
+            const clock = typeof formatTime === 'function' && Number.isFinite(Number(run.gameMinutes))
+                ? formatTime(run.gameMinutes)
+                : '';
+            return clock ? `${dept} · ${shiftLabel} · ${clock}` : `${dept} · ${shiftLabel}`;
+        }
+
         function isCompactViewport() {
             return typeof window !== 'undefined' &&
                 typeof window.matchMedia === 'function' &&
@@ -32,8 +95,21 @@
             if (!mobileUIState.drawerOpen && !mobileUIState.lastRenderedDrawerOpen) return;
             const drawer = document.getElementById('leftNarrative');
             const backdrop = document.getElementById('drawerBackdrop');
+            const bottomDock = document.getElementById('hudBottomDock');
             mobileUIState.drawerOpen = false;
             mobileUIState.moreMenuOpen = false;
+
+            const restoreBottomDock = () => {
+                if (!bottomDock) return;
+                bottomDock.removeAttribute('data-swiping');
+                bottomDock.style.transform = '';
+                bottomDock.style.opacity = '';
+                bottomDock.style.visibility = '';
+                if (bottomDock.classList) bottomDock.classList.remove('dock-hidden');
+                if (typeof bottomDock.removeAttribute === 'function') {
+                    bottomDock.removeAttribute('aria-hidden');
+                }
+            };
 
             if (immediate || !drawer || !isCompactViewport() || prefersReducedMotion()) {
                 mobileUIState.lastRenderedDrawerOpen = false;
@@ -47,6 +123,7 @@
                     backdrop.classList.remove('open');
                     backdrop.style.opacity = '';
                 }
+                restoreBottomDock();
                 return;
             }
 
@@ -59,6 +136,7 @@
                 backdrop.style.opacity = '';
                 backdrop.classList.remove('open');
             }
+            restoreBottomDock();
             setTimeout(() => {
                 mobileUIState.isClosingDrawer = false;
                 if (!mobileUIState.drawerOpen) {
@@ -81,7 +159,7 @@
             }
         }
 
-        function attachDrawerDragGesture(drawer, backdrop, scrollEl) {
+        function attachDrawerDragGesture(drawer, backdrop, scrollEl, bottomDock) {
             if (!drawer || typeof drawer.addEventListener !== 'function') return;
             let tracking = false;
             let startY = 0;
@@ -121,6 +199,7 @@
                     if (!drawer.hasAttribute('data-swiping')) {
                         drawer.setAttribute('data-swiping', 'true');
                         if (backdrop) backdrop.setAttribute('data-swiping', 'true');
+                        if (bottomDock) bottomDock.setAttribute('data-swiping', 'true');
                     }
                     const now = Date.now();
                     const dt = Math.max(1, now - lastTime);
@@ -130,35 +209,47 @@
                     // Downward 1:1 tracking; upward gentle rubber-band resistance.
                     currentOffset = dy >= 0 ? dy : dy * 0.18;
                     drawer.style.transform = `translate3d(0, ${currentOffset}px, 0)`;
+                    const height = Math.max(240, drawer.offsetHeight || 480);
+                    const dismissProgress = Math.max(0, Math.min(1, Math.max(0, currentOffset) / height));
                     if (backdrop) {
-                        const height = Math.max(240, drawer.offsetHeight || 480);
-                        const progress = Math.max(0, Math.min(1, 1 - Math.max(0, currentOffset) / height));
-                        backdrop.style.opacity = String(progress);
+                        backdrop.style.opacity = String(1 - dismissProgress);
+                    }
+                    if (bottomDock) {
+                        // Reveal bottom dock smoothly in sync with drawer downward drag progress.
+                        bottomDock.style.visibility = dismissProgress > 0.01 ? 'visible' : '';
+                        bottomDock.style.opacity = dismissProgress.toFixed(3);
+                        bottomDock.style.transform = `translate3d(0, ${((1 - dismissProgress) * 110).toFixed(2)}%, 0)`;
                     }
                 }
             };
 
-            const finishDrag = () => {
+            const finishDrag = (cancelled) => {
                 if (!tracking) return;
                 tracking = false;
                 if (!drawer.hasAttribute('data-swiping')) return;
                 drawer.removeAttribute('data-swiping');
                 if (backdrop) backdrop.removeAttribute('data-swiping');
+                if (bottomDock) bottomDock.removeAttribute('data-swiping');
                 const height = Math.max(240, drawer.offsetHeight || 480);
                 const distanceThreshold = Math.min(120, height * 0.28);
-                const shouldDismiss = currentOffset > distanceThreshold || (velocity > 0.55 && currentOffset > 28);
+                const shouldDismiss = !cancelled && (currentOffset > distanceThreshold || (velocity > 0.55 && currentOffset > 28));
                 if (shouldDismiss) {
                     closeMobileDrawer(false);
                 } else {
                     drawer.style.transform = '';
                     if (backdrop) backdrop.style.opacity = '';
+                    if (bottomDock) {
+                        bottomDock.style.transform = '';
+                        bottomDock.style.opacity = '';
+                        bottomDock.style.visibility = '';
+                    }
                 }
             };
 
             drawer.addEventListener('pointerdown', onPointerDown, { passive: true });
             drawer.addEventListener('pointermove', onPointerMove, { passive: true });
-            drawer.addEventListener('pointerup', finishDrag, { passive: true });
-            drawer.addEventListener('pointercancel', finishDrag, { passive: true });
+            drawer.addEventListener('pointerup', () => finishDrag(false), { passive: true });
+            drawer.addEventListener('pointercancel', () => finishDrag(true), { passive: true });
         }
 
         function renderScreen() {
@@ -170,26 +261,182 @@
             }
             if (document.body && document.body.classList) {
                 document.body.classList.toggle('screen-game-active', s === 'game');
+                document.body.classList.toggle('screen-menu-active', s === 'menu');
             }
             if (s === 'menu') {
                 const hasActiveRun = !!gameState.activeRunSnapshot;
                 const canContinue = hasActiveRun && gameState.caseDataLoaded;
                 const dataError = !gameState.caseDataLoaded;
+                const stats = getHomeDashboardStats();
+                const currentTip = HOME_DUTY_TIPS[homeTipIndex % HOME_DUTY_TIPS.length];
+                const continueNote = dataError
+                    ? '病例数据不可用'
+                    : hasActiveRun
+                        ? formatActiveRunSummary(gameState.activeRunSnapshot)
+                        : '没有进行中的班次';
+                const statusBadgeText = dataError ? '数据异常' : (hasActiveRun ? '值班进行中' : '值班就绪');
+                const statusBadgeClass = dataError ? 'status-error' : (hasActiveRun ? 'status-active' : 'status-ready');
+                const caseScaleText = stats.totalCases > 0
+                    ? `${stats.deptCount} 科 · ${stats.totalCases} 例`
+                    : `${stats.deptCount} 个科室`;
+
                 container.innerHTML = `
           <div class="menu-screen home-menu-screen">
             <div class="home-menu-main">
-              <h1>值班医生模拟器</h1>
-              <div class="subtitle">虚构教学病例 · 非真实诊疗建议</div>
-              ${dataError ? '<div class="menu-error" role="alert">病例数据加载失败，请确认 data/cases.js 与 index.html 在同一目录。</div>' : ''}
-              <div class="menu-buttons">
-                <div class="menu-entry"><button class="btn-primary" id="btnCampaign" ${dataError ? 'disabled' : ''}>闯关模式</button></div>
-                <div class="menu-entry"><button class="btn-primary" id="btnEndless" ${dataError ? 'disabled' : ''}>无尽模式</button></div>
-                <div class="menu-entry">
-                  <button class="btn-secondary" id="btnContinue" ${canContinue ? '' : 'disabled'}>继续游戏</button>
-                  <div class="menu-entry-note">${dataError ? '病例数据不可用' : hasActiveRun ? '恢复上次未完成的班次' : '没有进行中的班次'}</div>
+              <header class="home-hero-card">
+                <div class="home-hero-brand">
+                  <div class="home-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" width="32" height="32" fill="none">
+                      <rect x="16" y="7" width="8" height="26" rx="2.5" fill="currentColor"></rect>
+                      <rect x="7" y="16" width="26" height="8" rx="2.5" fill="currentColor"></rect>
+                      <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.28"></circle>
+                    </svg>
+                  </div>
+                  <div class="home-hero-copy">
+                    <div class="home-kicker">ON-CALL CLINICAL SIMULATOR</div>
+                    <h1>值班医生模拟器</h1>
+                    <div class="subtitle">问诊 · 查体 · 辅检 · 手术 · 守好你的每一班值守</div>
+                  </div>
                 </div>
-                <div class="menu-entry"><button class="btn-secondary" id="btnEncyclopedia">图鉴</button></div>
-                <div class="menu-entry"><button class="btn-secondary" id="btnSettings">设置</button></div>
+                <div class="home-ecg-monitor ${dataError ? 'is-error' : ''}" aria-hidden="true">
+                  <div class="home-ecg-head">
+                    <span class="home-ecg-status"><span class="home-ecg-dot"></span>${statusBadgeText}</span>
+                    <span class="home-ecg-hr">${dataError ? 'ERR' : 'HR 72'}<small>${dataError ? '' : ' bpm'}</small></span>
+                  </div>
+                  <div class="home-ecg-wave-wrap">
+                    <svg class="home-ecg-svg" viewBox="0 0 260 46" preserveAspectRatio="none">
+                      <path class="home-ecg-grid-line" d="M0 23 H260"></path>
+                      <path class="home-ecg-track" d="M0 26 L36 26 L44 26 L49 18 L54 26 L62 26 L66 30 L72 6 L78 39 L84 23 L90 26 L104 26 L112 20 L120 26 L160 26 L168 26 L173 19 L178 26 L186 26 L190 30 L196 7 L202 38 L208 23 L214 26 L228 26 L236 20 L244 26 L260 26"></path>
+                      <path class="home-ecg-pulse" d="M0 26 L36 26 L44 26 L49 18 L54 26 L62 26 L66 30 L72 6 L78 39 L84 23 L90 26 L104 26 L112 20 L120 26 L160 26 L168 26 L173 19 L178 26 L186 26 L190 30 L196 7 L202 38 L208 23 L214 26 L228 26 L236 20 L244 26 L260 26"></path>
+                    </svg>
+                  </div>
+                </div>
+              </header>
+
+              ${dataError ? '<div class="menu-error home-data-error" role="alert">病例数据加载失败，请确认 data/cases.js 与 index.html 在同一目录。</div>' : ''}
+
+              <div class="home-bento-grid">
+                <section class="home-card home-panel-actions" aria-label="值班入口">
+                  <div class="home-card-header">
+                    <span class="home-card-title">值班入口</span>
+                    <span class="home-status-pill ${statusBadgeClass}">${statusBadgeText}</span>
+                  </div>
+                  <div class="menu-buttons">
+                    <div class="menu-entry">
+                      <button class="btn-primary home-action-btn" id="btnCampaign" ${dataError ? 'disabled' : ''}>
+                        <span class="home-btn-icon" aria-hidden="true">
+                          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 17V4"></path>
+                            <path d="M4 4h10l-2 4 2 4H4"></path>
+                          </svg>
+                        </span>
+                        <span class="home-btn-label">闯关模式</span>
+                        <span class="home-btn-chevron" aria-hidden="true">›</span>
+                      </button>
+                    </div>
+                    <div class="menu-entry">
+                      <button class="btn-primary home-action-btn" id="btnEndless" ${dataError ? 'disabled' : ''}>
+                        <span class="home-btn-icon" aria-hidden="true">
+                          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M7.2 13.5c-2 0-3.7-1.6-3.7-3.5s1.7-3.5 3.7-3.5c2.2 0 3.3 2 5.6 5 1 1.3 2 2 3.5 2 1.8 0 3.2-1.5 3.2-3.5s-1.4-3.5-3.2-3.5c-1.5 0-2.5.7-3.5 2"></path>
+                          </svg>
+                        </span>
+                        <span class="home-btn-label">无尽模式</span>
+                        <span class="home-btn-chevron" aria-hidden="true">›</span>
+                      </button>
+                    </div>
+                    <div class="menu-entry">
+                      <button class="btn-secondary home-action-btn ${canContinue ? 'home-btn-continue-ready' : ''}" id="btnContinue" ${canContinue ? '' : 'disabled'}>
+                        <span class="home-btn-icon" aria-hidden="true">
+                          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="7 5 15 10 7 15 7 5"></polygon>
+                          </svg>
+                        </span>
+                        <span class="home-btn-label">继续游戏</span>
+                        <span class="home-btn-chevron" aria-hidden="true">›</span>
+                      </button>
+                      <div class="menu-entry-note ${canContinue ? 'has-run' : ''}">${escapeHtml(continueNote)}</div>
+                    </div>
+                    <div class="menu-entry">
+                      <button class="btn-secondary home-action-btn" id="btnEncyclopedia">
+                        <span class="home-btn-icon" aria-hidden="true">
+                          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H16v15H6.5A2.5 2.5 0 0 0 4 19.5v-15Z"></path>
+                            <path d="M8 6.5h4.5M8 10h4.5"></path>
+                          </svg>
+                        </span>
+                        <span class="home-btn-label">图鉴</span>
+                        <span class="home-btn-chevron" aria-hidden="true">›</span>
+                      </button>
+                    </div>
+                    <div class="menu-entry">
+                      <button class="btn-secondary home-action-btn" id="btnSettings">
+                        <span class="home-btn-icon" aria-hidden="true">
+                          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="10" cy="10" r="2.8"></circle>
+                            <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"></path>
+                          </svg>
+                        </span>
+                        <span class="home-btn-label">设置</span>
+                        <span class="home-btn-chevron" aria-hidden="true">›</span>
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                <div class="home-side-column">
+                  <section class="home-card home-panel-career" aria-label="医生值班履历">
+                    <div class="home-card-header">
+                      <span class="home-card-title">值班履历</span>
+                      <span class="home-card-meta">本地档案实时同步</span>
+                    </div>
+                    <div class="home-stats-grid">
+                      <div class="home-stat-tile">
+                        <div class="home-stat-label">闯关进度</div>
+                        <div class="home-stat-value">${stats.levelLabel} <small>/ 8</small></div>
+                        <div class="home-stat-sub home-stat-stars">★ ${stats.totalStars} / 24</div>
+                      </div>
+                      <div class="home-stat-tile">
+                        <div class="home-stat-label">无尽最高</div>
+                        <div class="home-stat-value">${stats.endlessBest} <small>班</small></div>
+                        <div class="home-stat-sub">跨科室连续值守</div>
+                      </div>
+                      <div class="home-stat-tile">
+                        <div class="home-stat-label">图鉴收录</div>
+                        <div class="home-stat-value">${stats.collectedCases} <small>/ ${stats.totalCases || '—'}</small></div>
+                        <div class="home-stat-progress" aria-hidden="true"><span style="width:${stats.collectionPct}%"></span></div>
+                      </div>
+                      <div class="home-stat-tile">
+                        <div class="home-stat-label">病例库规模</div>
+                        <div class="home-stat-value home-stat-value-compact">${caseScaleText}</div>
+                        <div class="home-stat-sub">覆盖白班 / 夜班场景</div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="home-card home-panel-brief" aria-label="临床速览与值班贴士">
+                    <div class="home-card-header">
+                      <span class="home-card-title">临床速览 · 值班贴士</span>
+                      <button class="home-tip-refresh" id="btnRefreshHomeTip" type="button" aria-label="切换下一条值班贴士">
+                        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7"></path>
+                          <path d="M13.5 2.5v3h-3"></path>
+                        </svg>
+                        <span>换一条</span>
+                      </button>
+                    </div>
+                    <div class="home-capability-pills">
+                      <span class="home-cap-pill">门诊 / 急诊</span>
+                      <span class="home-cap-pill">住院病房</span>
+                      <span class="home-cap-pill">预约手术</span>
+                      <span class="home-cap-pill">多科会诊</span>
+                    </div>
+                    <div class="home-tip-box">
+                      <span class="home-tip-badge">TIP</span>
+                      <p class="home-tip-text" id="homeTipText">${escapeHtml(currentTip)}</p>
+                    </div>
+                  </section>
+                </div>
               </div>
             </div>
             <footer class="menu-github-footer">
@@ -223,6 +470,30 @@
                     renderScreen();
                 });
                 document.getElementById('btnSettings').addEventListener('click', () => openSettingsModal());
+                const btnRefreshTip = document.getElementById('btnRefreshHomeTip');
+                if (btnRefreshTip) {
+                    btnRefreshTip.addEventListener('click', () => {
+                        homeTipIndex = (homeTipIndex + 1) % HOME_DUTY_TIPS.length;
+                        const tipTextEl = document.getElementById('homeTipText');
+                        if (tipTextEl) {
+                            tipTextEl.textContent = HOME_DUTY_TIPS[homeTipIndex];
+                            if (tipTextEl.classList) {
+                                tipTextEl.classList.remove('tip-swap');
+                                void tipTextEl.offsetWidth;
+                                tipTextEl.classList.add('tip-swap');
+                            }
+                        }
+                        if (btnRefreshTip.classList) {
+                            btnRefreshTip.classList.remove('spinning');
+                            void btnRefreshTip.offsetWidth;
+                            btnRefreshTip.classList.add('spinning');
+                        }
+                    });
+                }
+                const homeMain = container.querySelector('.home-menu-main');
+                if (homeMain) {
+                    applyStaggerEntrance(homeMain, '.home-hero-card, .home-card', 4);
+                }
             } else if (s === 'select_difficulty') {
                 container.innerHTML = `
           <div class="menu-screen sub-screen">
@@ -553,6 +824,10 @@
                 ? (isFreshOpen ? 'drawer-entering' : 'drawer-open')
                 : '';
             const backdropStateClass = drawerActive && !isFreshOpen ? 'open' : '';
+            const dockHiddenInitial = compact && drawerActive && !isFreshOpen;
+            if (compact && drawerActive) {
+                mobileUIState.moreMenuOpen = false;
+            }
 
             container.innerHTML = `
         <div class="game-shell">
@@ -575,7 +850,7 @@
               <div class="slot-section"><h3>病房</h3><div class="slot-grid">${[1,2,3,4,5,6].map(i=>renderSlotCell('wd-'+String(i).padStart(2,'0'), getPatientBySlot('wd-'+String(i).padStart(2,'0')), i)).join('')}</div></div>
             </div>
           </div>
-          <div class="hud-bottom-dock">
+          <div class="hud-bottom-dock ${dockHiddenInitial ? 'dock-hidden' : ''}" id="hudBottomDock" ${dockHiddenInitial ? 'aria-hidden="true"' : ''}>
             <div class="bottom-rating-bar">
               <div class="rating-track-wrap">
                 <div class="rating-track"><div class="rating-pointer" id="ratingPointer"></div></div>
@@ -610,6 +885,7 @@
 
             const drawer = document.getElementById('leftNarrative');
             const backdrop = document.getElementById('drawerBackdrop');
+            const bottomDock = document.getElementById('hudBottomDock');
             const scrollEl = document.getElementById('narrativeScroll');
             if (scrollEl && p && mobileUIState.lastRenderedPatientId === p.uid) {
                 scrollEl.scrollTop = mobileUIState.lastScrollTop || 0;
@@ -622,13 +898,19 @@
                 btnCloseDrawer.addEventListener('click', () => closeMobileDrawer(false));
             }
             if (compact && drawerActive) {
-                attachDrawerDragGesture(drawer, backdrop, scrollEl);
+                attachDrawerDragGesture(drawer, backdrop, scrollEl, bottomDock);
             }
             if (isFreshOpen && drawer && typeof requestAnimationFrame === 'function') {
                 requestAnimationFrame(() => {
                     drawer.classList.remove('drawer-entering');
                     drawer.classList.add('drawer-open');
                     if (backdrop && backdrop.classList) backdrop.classList.add('open');
+                    if (bottomDock && bottomDock.classList) {
+                        bottomDock.classList.add('dock-hidden');
+                        if (typeof bottomDock.setAttribute === 'function') {
+                            bottomDock.setAttribute('aria-hidden', 'true');
+                        }
+                    }
                 });
             }
 

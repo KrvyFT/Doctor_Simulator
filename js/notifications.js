@@ -1,3 +1,43 @@
+        const notifDismissTimers = new Map();
+        const notifDismissingIds = new Set();
+
+        function getNotifAutoDismissMs(notif) {
+            let delay = (gameState.settings.notifAutoDismissSec || 8) * 1000;
+            if (notif.type === 'change' || notif.type === 'finish_diag' || notif.type === 'surgery_ok' || notif.type === 'surgery_warn') {
+                delay = Math.max(delay, 12000);
+            } else if (notif.type === 'return_urgent') {
+                delay = Math.max(delay, 15000);
+            }
+            return delay;
+        }
+
+        function clearNotifDismissTimer(notifId) {
+            const entry = notifDismissTimers.get(notifId);
+            if (entry) {
+                if (entry.timerId) clearTimeout(entry.timerId);
+                notifDismissTimers.delete(notifId);
+            }
+        }
+
+        function pauseNotifDismiss(notifId) {
+            const entry = notifDismissTimers.get(notifId);
+            if (!entry || entry.paused) return;
+            if (entry.timerId) {
+                clearTimeout(entry.timerId);
+                entry.timerId = null;
+            }
+            const elapsed = Math.max(0, Date.now() - entry.startedAt);
+            entry.remainingMs = Math.max(2000, entry.remainingMs - elapsed);
+            entry.paused = true;
+        }
+
+        function resumeNotifDismiss(notifId) {
+            const entry = notifDismissTimers.get(notifId);
+            if (!entry || !entry.paused) return;
+            entry.paused = false;
+            scheduleNotifDismiss(notifId, entry.remainingMs);
+        }
+
         function pushNotification(type, patientId, slotKey, text, meta = null) {
             const patient = gameState.patients.find(p => p.uid === patientId);
             const name = patient ? patient.name : '未知患者';
@@ -16,6 +56,8 @@
             };
             gameState.notifications.unshift(notif);
             if (gameState.notifications.length > 6) {
+                const dropped = gameState.notifications.slice(6);
+                dropped.forEach(item => clearNotifDismissTimer(item.id));
                 gameState.notifications = gameState.notifications.slice(0, 6);
             }
             renderNotifications();
@@ -23,24 +65,32 @@
             scheduleNotifDismiss(notif.id);
         }
 
-        function scheduleNotifDismiss(notifId) {
+        function scheduleNotifDismiss(notifId, overrideDelayMs = null) {
             const notif = gameState.notifications.find(n => n.id === notifId);
             if (!notif) return;
-            let delay = (gameState.settings.notifAutoDismissSec || 8) * 1000;
-            if (notif.type === 'change' || notif.type === 'finish_diag' || notif.type === 'surgery_ok' || notif.type === 'surgery_warn') {
-                delay = Math.max(delay, 12000);
-            } else if (notif.type === 'return_urgent') {
-                delay = Math.max(delay, 15000);
-            }
-            setTimeout(() => {
+            clearNotifDismissTimer(notifId);
+            const delay = Number.isFinite(Number(overrideDelayMs))
+                ? Math.max(1200, Number(overrideDelayMs))
+                : getNotifAutoDismissMs(notif);
+            const entry = {
+                timerId: null,
+                remainingMs: delay,
+                startedAt: Date.now(),
+                paused: false
+            };
+            entry.timerId = setTimeout(() => {
+                notifDismissTimers.delete(notifId);
                 const n = gameState.notifications.find(nn => nn.id === notifId);
-                if (n && !n.extracted && gameState.screen === 'game') {
+                if (n && !n.extracted && !notifDismissingIds.has(notifId) && gameState.screen === 'game') {
                     dismissNotification(notifId, false);
                 }
             }, delay);
+            notifDismissTimers.set(notifId, entry);
         }
 
         function dismissNotification(notifId, jumpToPatient) {
+            clearNotifDismissTimer(notifId);
+            notifDismissingIds.delete(notifId);
             const idx = gameState.notifications.findIndex(n => n.id === notifId);
             if (idx === -1) return;
             const notif = gameState.notifications[idx];
@@ -56,6 +106,286 @@
             if (gameState.screen === 'game') saveGame();
         }
 
+        function applyNotifDragVisual(card, nextCard, dx, cardWidth, reduceMotion) {
+            const width = Math.max(220, cardWidth || 320);
+            const absDx = Math.abs(dx);
+            // Rubber-band curve: 1:1 near origin, gentle elastic resistance past ~55% card width.
+            const linearLimit = width * 0.55;
+            const visualDx = absDx <= linearLimit
+                ? dx
+                : Math.sign(dx) * (linearLimit + (absDx - linearLimit) * 0.45);
+            const tilt = reduceMotion ? 0 : Math.max(-5.5, Math.min(5.5, visualDx / 42));
+            const opacity = Math.max(0.22, 1 - Math.abs(visualDx) / (width * 1.15));
+            card.style.transform = `translate3d(${visualDx.toFixed(2)}px, 0, 0) rotate(${tilt.toFixed(2)}deg)`;
+            card.style.opacity = opacity.toFixed(3);
+
+            if (nextCard) {
+                const threshold = Math.max(84, width * 0.32);
+                const progress = Math.max(0, Math.min(1, Math.abs(visualDx) / threshold));
+                const nextY = 10 - progress * 8;
+                const nextScale = 0.965 + progress * 0.028;
+                const nextOpacity = 0.95 + progress * 0.05;
+                nextCard.style.transform = `translate3d(0, ${nextY.toFixed(2)}px, 0) scale(${nextScale.toFixed(4)})`;
+                nextCard.style.opacity = nextOpacity.toFixed(3);
+            }
+        }
+
+        function attachNotifSwipeGesture(card, container, notifId) {
+            if (!card || typeof card.addEventListener !== 'function') return;
+            let pointerId = null;
+            let startX = 0;
+            let startY = 0;
+            let lastX = 0;
+            let lastTime = 0;
+            let currentDx = 0;
+            let velocityX = 0;
+            let dragging = false;
+            let abandoned = false;
+            let springRaf = null;
+            let suppressNextClick = false;
+            let cardWidth = 320;
+
+            const getNextStackCard = () => (
+                container && typeof container.querySelector === 'function'
+                    ? container.querySelector('.notification-card.notif-stack-1')
+                    : null
+            );
+
+            const cancelSpring = () => {
+                if (springRaf && typeof cancelAnimationFrame === 'function') {
+                    cancelAnimationFrame(springRaf);
+                }
+                springRaf = null;
+            };
+
+            const releaseCaptureSafely = (pid) => {
+                if (pid !== null && typeof card.releasePointerCapture === 'function') {
+                    try {
+                        if (typeof card.hasPointerCapture !== 'function' || card.hasPointerCapture(pid)) {
+                            card.releasePointerCapture(pid);
+                        }
+                    } catch (_) {
+                        // Ignore release errors when pointer is already gone.
+                    }
+                }
+            };
+
+            const clearInlineStyles = (nextCard) => {
+                card.removeAttribute('data-swiping');
+                card.style.transition = '';
+                card.style.transform = '';
+                card.style.opacity = '';
+                if (nextCard) {
+                    nextCard.removeAttribute('data-swiping');
+                    nextCard.style.transition = '';
+                    nextCard.style.transform = '';
+                    nextCard.style.opacity = '';
+                }
+            };
+
+            const snapBackWithRubberBand = (initialVelocityPxPerMs) => {
+                const nextCard = getNextStackCard();
+                const reduceMotion = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+                const startOffset = currentDx;
+                currentDx = 0;
+
+                if (reduceMotion || typeof requestAnimationFrame !== 'function' || Math.abs(startOffset) < 1) {
+                    card.removeAttribute('data-swiping');
+                    if (nextCard) nextCard.removeAttribute('data-swiping');
+                    if (Math.abs(startOffset) >= 1) {
+                        card.style.transition = 'transform 120ms ease-out, opacity 120ms ease-out';
+                        card.style.transform = 'translate3d(0, 0, 0)';
+                        card.style.opacity = '1';
+                        if (nextCard) {
+                            nextCard.style.transition = 'transform 120ms ease-out, opacity 120ms ease-out';
+                            nextCard.style.transform = '';
+                            nextCard.style.opacity = '';
+                        }
+                        setTimeout(() => clearInlineStyles(nextCard), 130);
+                    } else {
+                        clearInlineStyles(nextCard);
+                    }
+                    resumeNotifDismiss(notifId);
+                    return;
+                }
+
+                // Critically-underdamped spring for crisp physical rubber-band snap-back (interruptible).
+                const stiffness = 460;
+                const damping = 26;
+                let x = startOffset;
+                let v = Math.max(-2400, Math.min(2400, initialVelocityPxPerMs * 1000));
+                let prevTs = null;
+                card.setAttribute('data-swiping', 'true');
+                if (nextCard) nextCard.setAttribute('data-swiping', 'true');
+
+                const step = (ts) => {
+                    if (!card.isConnected) {
+                        springRaf = null;
+                        return;
+                    }
+                    if (prevTs === null) prevTs = ts;
+                    const dt = Math.min(0.032, Math.max(0.004, (ts - prevTs) / 1000));
+                    prevTs = ts;
+                    const force = -stiffness * x - damping * v;
+                    v += force * dt;
+                    x += v * dt;
+                    currentDx = x;
+                    applyNotifDragVisual(card, nextCard, x, cardWidth, false);
+
+                    if (Math.abs(x) < 0.45 && Math.abs(v) < 8) {
+                        springRaf = null;
+                        currentDx = 0;
+                        clearInlineStyles(nextCard);
+                        resumeNotifDismiss(notifId);
+                        return;
+                    }
+                    springRaf = requestAnimationFrame(step);
+                };
+                springRaf = requestAnimationFrame(step);
+            };
+
+            const flingDismiss = (direction, releaseVelocityPxPerMs) => {
+                if (notifDismissingIds.has(notifId)) return;
+                notifDismissingIds.add(notifId);
+                clearNotifDismissTimer(notifId);
+                const nextCard = getNextStackCard();
+                const reduceMotion = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+                const width = Math.max(220, cardWidth || 320);
+                const exitX = direction * Math.max(width * 1.25, 420);
+                const remaining = Math.max(40, Math.abs(exitX - currentDx));
+                const speed = Math.max(1.1, Math.abs(releaseVelocityPxPerMs));
+                const durationMs = reduceMotion
+                    ? 90
+                    : Math.max(145, Math.min(240, Math.round(remaining / speed)));
+                const exitTilt = reduceMotion ? 0 : direction * 7;
+
+                card.removeAttribute('data-swiping');
+                card.style.pointerEvents = 'none';
+                card.style.transition = reduceMotion
+                    ? `opacity ${durationMs}ms ease-out`
+                    : `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${durationMs}ms ease-out`;
+                card.style.transform = reduceMotion
+                    ? `translate3d(${(direction * 24).toFixed(0)}px, 0, 0)`
+                    : `translate3d(${exitX.toFixed(1)}px, 0, 0) rotate(${exitTilt}deg)`;
+                card.style.opacity = '0';
+
+                if (nextCard) {
+                    nextCard.removeAttribute('data-swiping');
+                    nextCard.style.transition = `transform ${durationMs}ms var(--ease-out-strong), opacity ${durationMs}ms ease-out`;
+                    nextCard.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                    nextCard.style.opacity = '1';
+                }
+
+                setTimeout(() => {
+                    dismissNotification(notifId, false);
+                }, durationMs);
+            };
+
+            card.addEventListener('pointerdown', (e) => {
+                if (notifDismissingIds.has(notifId)) return;
+                if (typeof e.button === 'number' && e.button !== 0) return;
+                if (pointerId !== null) return;
+                // Allow catching a mid-flight rubber-band snap-back seamlessly.
+                const wasMidSpring = springRaf !== null;
+                cancelSpring();
+                pointerId = e.pointerId;
+                startX = e.clientX - (wasMidSpring ? currentDx : 0);
+                startY = e.clientY;
+                lastX = e.clientX;
+                lastTime = Date.now();
+                velocityX = 0;
+                abandoned = false;
+                dragging = wasMidSpring;
+                cardWidth = card.offsetWidth || 320;
+                if (dragging) {
+                    suppressNextClick = true;
+                    pauseNotifDismiss(notifId);
+                    if (typeof card.setPointerCapture === 'function') {
+                        try { card.setPointerCapture(pointerId); } catch (_) {}
+                    }
+                }
+            });
+
+            card.addEventListener('pointermove', (e) => {
+                if (pointerId === null || e.pointerId !== pointerId || abandoned) return;
+                const rawDx = e.clientX - startX;
+                const rawDy = e.clientY - startY;
+
+                if (!dragging) {
+                    if (Math.abs(rawDx) < 6 && Math.abs(rawDy) < 6) return;
+                    if (Math.abs(rawDy) > Math.abs(rawDx) * 1.15) {
+                        abandoned = true;
+                        pointerId = null;
+                        return;
+                    }
+                    dragging = true;
+                    suppressNextClick = true;
+                    pauseNotifDismiss(notifId);
+                    card.setAttribute('data-swiping', 'true');
+                    const nextCard = getNextStackCard();
+                    if (nextCard) nextCard.setAttribute('data-swiping', 'true');
+                    if (typeof card.setPointerCapture === 'function') {
+                        try { card.setPointerCapture(pointerId); } catch (_) {}
+                    }
+                }
+
+                const now = Date.now();
+                const dt = Math.max(1, now - lastTime);
+                const instVel = (e.clientX - lastX) / dt;
+                velocityX = instVel * 0.65 + velocityX * 0.35;
+                lastX = e.clientX;
+                lastTime = now;
+                currentDx = rawDx;
+
+                const reduceMotion = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+                applyNotifDragVisual(card, getNextStackCard(), currentDx, cardWidth, reduceMotion);
+            });
+
+            const finishGesture = (e, cancelled) => {
+                if (pointerId === null || (e && e.pointerId !== undefined && e.pointerId !== pointerId)) return;
+                const activePid = pointerId;
+                pointerId = null;
+                releaseCaptureSafely(activePid);
+
+                if (!dragging) {
+                    abandoned = false;
+                    return;
+                }
+                dragging = false;
+                abandoned = false;
+
+                if (cancelled) {
+                    snapBackWithRubberBand(0);
+                    return;
+                }
+
+                const width = Math.max(220, cardWidth || 320);
+                const distanceThreshold = Math.max(84, width * 0.32);
+                const isSameDirFlick = Math.abs(velocityX) >= 0.52 && Math.abs(currentDx) >= 22 &&
+                    Math.sign(velocityX) === Math.sign(currentDx);
+                if (Math.abs(currentDx) >= distanceThreshold || isSameDirFlick) {
+                    const dir = currentDx >= 0 ? 1 : -1;
+                    flingDismiss(dir, velocityX);
+                } else {
+                    snapBackWithRubberBand(velocityX);
+                }
+            };
+
+            card.addEventListener('pointerup', (e) => finishGesture(e, false));
+            card.addEventListener('pointercancel', (e) => finishGesture(e, true));
+
+            card.addEventListener('click', (e) => {
+                if (suppressNextClick) {
+                    suppressNextClick = false;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                }
+                e.stopPropagation();
+                handleNotifClick(notifId);
+            });
+        }
+
         function renderNotifications() {
             const container = document.getElementById('notifStack');
             if (!container) return;
@@ -66,16 +396,19 @@
             ];
             const visible = ordered.slice(0, 3);
             const extra = ordered.length - 3;
+            const activeTopId = gameState.extractedNotifId || (visible[0]?.id || null);
             if (band && band.classList) {
                 band.classList.toggle('has-notifications', visible.length > 0);
             }
             let html = '';
             visible.forEach((n, idx) => {
                 const isExtracted = gameState.extractedNotifId === n.id;
+                const isTopSwipeable = n.id === activeTopId;
                 let extraClass = '';
                 if (idx === 1 && !gameState.extractedNotifId) extraClass = 'notif-stack-1';
                 if (idx === 2 && !gameState.extractedNotifId) extraClass = 'notif-stack-2';
                 if (isExtracted) extraClass = 'extracted';
+                if (isTopSwipeable) extraClass += ' notif-top-card';
                 if (n.type === 'return_urgent') extraClass += ' notif-urgent';
                 if (n.type === 'finish_diag') extraClass += ' notif-finish';
                 if (n.type === 'surgery_warn') extraClass += ' notif-urgent';
@@ -140,7 +473,7 @@
                 }
 
                 const tagClass = n.type === 'return_urgent' ? 'notif-tag notif-tag-urgent' : 'notif-tag';
-                html += `<div class="notification-card ${extraClass}" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(n.type)}" style="cursor:pointer;">
+                html += `<div class="notification-card ${extraClass}" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(n.type)}" ${isTopSwipeable ? 'data-swipeable="true"' : ''} style="cursor:pointer;">
           <div class="notif-icon" style="background:${iconColor};font-size:14px;">${iconChar}</div>
           <div class="notif-body">
             <span class="${tagClass}" style="${n.type === 'return_urgent' ? '' : 'color:' + iconColor + ';'}">${tagName}</span>
@@ -154,13 +487,17 @@
                 html += `<div class="notif-more-badge">+${extra}</div>`;
             }
             container.innerHTML = html;
-            // bind click
+            // Bind swipe + click on top card; click only on stacked background cards.
             container.querySelectorAll('.notification-card').forEach(el => {
-                el.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const nid = el.dataset.notifId;
-                    handleNotifClick(nid);
-                });
+                const nid = el.dataset.notifId;
+                if (el.dataset.swipeable === 'true') {
+                    attachNotifSwipeGesture(el, container, nid);
+                } else {
+                    el.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        handleNotifClick(nid);
+                    });
+                }
             });
         }
 
