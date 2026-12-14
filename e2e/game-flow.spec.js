@@ -10,6 +10,7 @@ test('player can start a shift, treat a patient, and hand off', async ({ page })
     await page.evaluate(() => {
         localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify({
             version: 1,
+            tutorialPromptSeen: true,
             settings: { hintsEnabled: true, reduceMotion: true }
         }));
     });
@@ -103,6 +104,7 @@ test('outpatient finish diagnosis scores in real time, shows detail modal, and r
     await page.evaluate(() => {
         localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify({
             version: 1,
+            tutorialPromptSeen: true,
             settings: { hintsEnabled: true, reduceMotion: true }
         }));
     });
@@ -221,6 +223,7 @@ test('mobile viewport shows homepage GitHub link, bottom drawer, 4x2 actions, an
     await page.evaluate(() => {
         localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify({
             version: 1,
+            tutorialPromptSeen: true,
             settings: { hintsEnabled: true, reduceMotion: true }
         }));
     });
@@ -340,6 +343,7 @@ test('schedule surgery workflow: outpatient prompt, 3 choices, in-surgery lock, 
     await page.evaluate(() => {
         localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify({
             version: 1,
+            tutorialPromptSeen: true,
             settings: { hintsEnabled: true, reduceMotion: true }
         }));
     });
@@ -451,6 +455,100 @@ test('schedule surgery workflow: outpatient prompt, 3 choices, in-surgery lock, 
     await page.locator('#btnSurgery').click();
     await expect(page.locator('.surgery-repeat-warn')).toBeVisible();
     await page.locator('#surgeryCancel').click();
+
+    expect(pageErrors).toEqual([]);
+});
+
+test('first-time department selection prompts tutorial, runs spotlight tour, toggles hints, and supports replay entries', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+
+    // First-time user selects department -> clicking Next prompts tutorial confirmation.
+    await page.locator('#btnCampaign').click();
+    await page.locator('[data-diff="normal"]').click();
+    await page.locator('#btnDiffNext').click();
+    await page.locator('[data-dept="general_surgery"]').click();
+    await page.locator('#btnDeptNext').click();
+
+    await expect(page.locator('.modal-panel')).toContainText('首次值班 · 新手教程');
+    await page.locator('#btnTutorialAccept').click();
+
+    // Accepting enters shift immediately and opens spotlight tutorial step 1 / 7.
+    await expect(page.locator('#tutorialLayer')).toBeVisible();
+    await expect(page.locator('.tutorial-step-count')).toHaveText('1 / 7');
+    await page.locator('#btnTutorialNext').click();
+    await expect(page.locator('.tutorial-step-count')).toHaveText('2 / 7');
+
+    // Jump straight to scoring & hints summary (step 7 / 7) and toggle hints on.
+    await page.locator('#btnTutorialJumpScore').click();
+    await expect(page.locator('.tutorial-step-count')).toHaveText('7 / 7');
+    await expect(page.locator('.tutorial-score-grid')).toBeVisible();
+    const hintsToggle = page.locator('#btnTutorialHintsToggle');
+    await expect(hintsToggle).not.toHaveClass(/on/);
+    const toggleSize = await hintsToggle.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight }));
+    expect(toggleSize.width).toBe(48);
+    expect(toggleSize.height).toBe(28);
+    await hintsToggle.click();
+    await expect(hintsToggle).toHaveClass(/on/);
+
+    const hintsEnabledNow = await page.evaluate(() => Boolean(gameState.settings.hintsEnabled));
+    expect(hintsEnabledNow).toBe(true);
+
+    // Finish tutorial -> overlay closes cleanly, in-game HUD stays active.
+    await page.locator('#btnTutorialNext').click();
+    await expect(page.locator('#tutorialLayer')).toHaveCount(0);
+
+    // In-game header '?' button reopens tutorial in place without resetting shift time.
+    await page.locator('#btnHudHelp').click();
+    await expect(page.locator('#tutorialLayer')).toBeVisible();
+    await expect(page.locator('.tutorial-step-count')).toHaveText('1 / 7');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#tutorialLayer')).toHaveCount(0);
+
+    // Second time selecting department does NOT re-prompt the first-time tutorial modal.
+    await page.evaluate(() => {
+        gameState.screen = 'select_dept';
+        renderScreen();
+    });
+    await page.locator('#btnDeptNext').click();
+    await expect(page.locator('#btnStartShift')).toBeVisible();
+
+    // Opening Settings from homepage and clicking "开始教程" enters shift & starts spotlight tour.
+    await page.evaluate(() => {
+        gameState.screen = 'menu';
+        renderScreen();
+    });
+    await page.locator('#btnSettings').click();
+    await page.locator('#btnOpenTutorialFromSettings').click();
+    await expect(page.locator('#tutorialLayer')).toBeVisible();
+    await expect(page.locator('.tutorial-step-count')).toHaveText('1 / 7');
+    await page.locator('#btnTutorialSkip').click();
+    await expect(page.locator('#tutorialLayer')).toHaveCount(0);
+
+    // Verify animated wizard transitions (with reduceMotion disabled) clean up enter classes and preserve wizard background.
+    await page.evaluate(() => {
+        gameState.settings.reduceMotion = false;
+        applyMotionPreference();
+        gameState.screen = 'menu';
+        renderScreen();
+    });
+    await expect(page.locator('body')).toHaveClass(/screen-wizard-active/);
+    await page.locator('#btnEndless').click();
+    await expect(page.locator('#btnDiffNext')).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/screen-wizard-active/);
+    await page.locator('#btnDiffNext').click();
+    await expect(page.locator('#btnDeptNext')).toBeVisible();
+    await page.locator('#btnDeptNext').click();
+    await expect(page.locator('#btnStartShift')).toBeVisible();
+    await page.locator('#btnStartShift').click();
+    await expect(page.locator('.game-header')).toBeVisible();
+    await expect(page.locator('body')).not.toHaveClass(/screen-wizard-active/);
+    await expect(page.locator('.game-shell')).not.toHaveClass(/screen-enter-game/);
 
     expect(pageErrors).toEqual([]);
 });

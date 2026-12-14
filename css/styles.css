@@ -149,6 +149,94 @@
             flex-direction: column;
             flex: 1;
             min-height: 0;
+            overflow-x: clip;
+        }
+        /* ===== 开局向导双向 Push/Pop 与进入值班室景深转场（纯合成层） ===== */
+        .screen-exiting {
+            pointer-events: none !important;
+            will-change: transform, opacity;
+        }
+        .screen-exit-forward {
+            animation: screenExitForward 200ms var(--ease-out-strong) forwards;
+        }
+        .screen-exit-back {
+            animation: screenExitBack 200ms var(--ease-out-strong) forwards;
+        }
+        .screen-exit-enter-game {
+            animation: screenExitEnterGame 200ms var(--ease-out-strong) forwards;
+        }
+        .screen-enter-forward {
+            will-change: transform, opacity;
+            animation: screenEnterForward 340ms var(--ease-drawer) both;
+        }
+        .screen-enter-back {
+            will-change: transform, opacity;
+            animation: screenEnterBack 340ms var(--ease-drawer) both;
+        }
+        .screen-enter-game {
+            will-change: transform, opacity;
+            transform-origin: center top;
+            animation: screenEnterGame 340ms var(--ease-drawer) both;
+        }
+        @keyframes screenExitForward {
+            from {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+            to {
+                opacity: 0;
+                transform: translate3d(-22px, 0, 0);
+            }
+        }
+        @keyframes screenExitBack {
+            from {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+            to {
+                opacity: 0;
+                transform: translate3d(22px, 0, 0);
+            }
+        }
+        @keyframes screenExitEnterGame {
+            from {
+                opacity: 1;
+                transform: scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: scale(0.985);
+            }
+        }
+        @keyframes screenEnterForward {
+            from {
+                opacity: 0;
+                transform: translate3d(28px, 0, 0);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+        @keyframes screenEnterBack {
+            from {
+                opacity: 0;
+                transform: translate3d(-28px, 0, 0);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+        @keyframes screenEnterGame {
+            from {
+                opacity: 0;
+                transform: scale(0.985);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
         }
         .game-shell {
             display: flex;
@@ -1104,33 +1192,54 @@
             font-weight: 500;
         }
         .toggle-switch {
-            width: 46px;
-            height: 26px;
-            border-radius: 13px;
-            background: var(--line);
+            width: 48px;
+            height: 28px;
+            min-height: 0;
+            padding: 0;
+            border-radius: 999px;
+            background: #CBD8DC;
+            box-shadow: inset 0 1px 2px rgba(15, 28, 31, 0.14);
             position: relative;
             cursor: pointer;
-            transition: background 0.14s;
+            transition: background-color 200ms ease, box-shadow 200ms ease;
             flex-shrink: 0;
             border: none;
+            vertical-align: middle;
+        }
+        .toggle-switch::before {
+            content: '';
+            position: absolute;
+            inset: -8px -4px;
+            border-radius: 999px;
+        }
+        .toggle-switch:active {
+            transform: none;
         }
         .toggle-switch.on {
             background: var(--active);
+            box-shadow: inset 0 1px 2px rgba(7, 82, 74, 0.2);
         }
         .toggle-switch::after {
             content: '';
             position: absolute;
             top: 3px;
             left: 3px;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
             background: #fff;
-            transition: transform 0.14s;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: transform 220ms cubic-bezier(0.34, 1.35, 0.64, 1), width 160ms var(--ease-out-strong);
+            box-shadow: 0 2px 5px rgba(15, 28, 31, 0.22), 0 0 0 0.5px rgba(15, 28, 31, 0.04);
         }
         .toggle-switch.on::after {
-            transform: translateX(20px);
+            transform: translate3d(20px, 0, 0);
+        }
+        .toggle-switch:active::after {
+            width: 26px;
+        }
+        .toggle-switch.on:active::after {
+            width: 26px;
+            transform: translate3d(16px, 0, 0);
         }
         .segmented {
             display: flex;
@@ -1300,8 +1409,11 @@
             line-height: 1.55;
         }
         .stagger-enter {
-            animation: staggerEnter 180ms var(--ease-out-strong) both;
+            animation: staggerEnter 220ms var(--ease-out-strong) both;
             animation-delay: calc(var(--stagger-index, 0) * 28ms);
+        }
+        .dept-grid .stagger-enter {
+            animation-delay: calc(var(--stagger-index, 0) * 16ms);
         }
         @keyframes staggerEnter {
             from {
@@ -1316,8 +1428,8 @@
         .night-op-grid {
             grid-template-columns: repeat(2, 1fr);
         }
-        /* ===== 主页现代医疗工作台风格、Bento 双栏与 GitHub 开源仓库链接 ===== */
-        body.screen-menu-active {
+        /* ===== 主页现代医疗工作台风格、开局向导底纹衔接、Bento 双栏与 GitHub 开源仓库链接 ===== */
+        body.screen-wizard-active {
             background-color: var(--bg);
             background-image:
                 radial-gradient(circle at 86% 8%, rgba(13, 155, 138, 0.14) 0%, rgba(13, 155, 138, 0) 42%),
@@ -3003,6 +3115,358 @@
             font-weight: 600;
             padding: 2px 0;
         }
+        /* ===== 顶栏帮助图标与实战聚光灯新手教程 ===== */
+        .game-header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .hud-help-btn {
+            width: 34px;
+            height: 34px;
+            min-height: 34px;
+            border-radius: 50%;
+            border: 1.5px solid var(--line-strong);
+            background: var(--surface);
+            color: var(--active-text);
+            font-size: 15px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            position: relative;
+            transition: transform 0.14s var(--ease-out-strong), border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .hud-help-btn::before {
+            content: '';
+            position: absolute;
+            inset: -5px;
+        }
+        .hud-help-btn:active {
+            transform: scale(0.93);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .hud-help-btn:hover {
+                border-color: var(--active);
+                background: #eefaf8;
+                box-shadow: 0 3px 10px rgba(13, 155, 138, 0.2);
+            }
+        }
+        .settings-tutorial-btn {
+            min-height: 36px;
+            padding: 6px 14px;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        .tutorial-prompt-highlights {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-bottom: 4px;
+        }
+        .tutorial-prompt-highlights span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #eefaf8;
+            border: 1px solid rgba(13, 155, 138, 0.25);
+            color: var(--active-text);
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .tutorial-prompt-highlights span::before {
+            content: '✓';
+            font-weight: 800;
+        }
+        .tutorial-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            pointer-events: auto;
+        }
+        .tutorial-click-guard {
+            position: fixed;
+            inset: 0;
+            z-index: 91;
+            background: transparent;
+        }
+        .tutorial-spotlight {
+            position: fixed;
+            z-index: 92;
+            border-radius: 16px;
+            border: 2.5px solid #14B8A6;
+            box-shadow:
+                0 0 0 9999px rgba(10, 24, 28, 0.6),
+                0 0 0 5px rgba(20, 184, 166, 0.28);
+            pointer-events: none;
+            transition: top 0.28s var(--ease-drawer), left 0.28s var(--ease-drawer), width 0.28s var(--ease-drawer), height 0.28s var(--ease-drawer);
+        }
+        .tutorial-spotlight.is-centered-backdrop {
+            inset: 0;
+            width: auto !important;
+            height: auto !important;
+            border: none;
+            border-radius: 0;
+            background: rgba(10, 24, 28, 0.62);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-shadow: none;
+        }
+        .tutorial-popover {
+            position: fixed;
+            z-index: 95;
+            width: min(410px, calc(100vw - 24px));
+            max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            background: var(--surface);
+            border: 1px solid rgba(184, 203, 208, 0.9);
+            border-radius: 20px;
+            padding: 14px 16px 14px;
+            box-shadow:
+                0 20px 48px rgba(10, 24, 28, 0.34),
+                0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            animation: tutorialPopIn 220ms var(--ease-out-strong);
+        }
+        .tutorial-popover.is-centered {
+            top: 50% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%);
+            width: min(640px, calc(100vw - 24px));
+            animation: tutorialCenterIn 240ms var(--ease-out-strong);
+        }
+        @keyframes tutorialPopIn {
+            from { opacity: 0; transform: translateY(8px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes tutorialCenterIn {
+            from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        .tutorial-progress-bar {
+            width: 100%;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(13, 155, 138, 0.14);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .tutorial-progress-bar span {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #0D9B8A, #14B8A6);
+            transition: width 0.24s var(--ease-out-strong);
+        }
+        .tutorial-popover-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .tutorial-step-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(13, 155, 138, 0.12);
+            color: var(--active-text);
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .tutorial-head-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tutorial-jump-score {
+            min-height: 28px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(13, 155, 138, 0.35);
+            background: #eefaf8;
+            color: var(--active-text);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tutorial-step-count {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+        .tutorial-popover-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+            margin: 0;
+            line-height: 1.3;
+        }
+        .tutorial-popover-body {
+            font-size: 13px;
+            line-height: 1.55;
+            color: var(--ink);
+        }
+        .tutorial-bullet-list {
+            margin: 0;
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .tutorial-bullet-list li {
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: var(--ink);
+        }
+        .tutorial-bullet-list code {
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 11.5px;
+            padding: 1px 6px;
+            border-radius: 6px;
+            background: #eefaf8;
+            color: var(--active-text);
+        }
+        .tutorial-score-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .tutorial-score-card {
+            background: #F4FBFB;
+            border: 1px solid rgba(184, 203, 208, 0.72);
+            border-radius: 14px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .tutorial-score-card h4 {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--active-text);
+            margin: 0 0 2px;
+        }
+        .tutorial-score-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ink);
+            border-bottom: 1px dashed rgba(184, 203, 208, 0.55);
+            padding-bottom: 3px;
+            font-variant-numeric: tabular-nums;
+        }
+        .tutorial-score-row:last-of-type {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .tutorial-score-val {
+            text-align: right;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .tutorial-score-note {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.45;
+            margin-top: 2px;
+        }
+        .score-pos {
+            color: var(--ok);
+            font-weight: 800;
+        }
+        .score-neg {
+            color: var(--danger);
+            font-weight: 800;
+        }
+        .tutorial-hints-callout {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 13px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #EEFBF8 0%, #F5FCFB 100%);
+            border: 1.5px solid rgba(13, 155, 138, 0.36);
+        }
+        .tutorial-hints-copy {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .tutorial-hints-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--active-text);
+        }
+        .tutorial-hints-desc {
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: var(--muted);
+        }
+        .tutorial-hints-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink);
+            cursor: pointer;
+        }
+        .tutorial-popover-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(184, 203, 208, 0.5);
+        }
+        .tutorial-skip-btn {
+            min-height: 38px;
+            padding: 6px 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .tutorial-nav-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tutorial-nav-btn {
+            min-height: 38px;
+            padding: 7px 14px;
+            font-size: 13px;
+        }
+        @media (max-width: 680px) {
+            .tutorial-score-grid {
+                grid-template-columns: 1fr;
+            }
+            .tutorial-hints-callout {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .tutorial-popover.is-centered {
+                width: calc(100vw - 20px);
+                padding: 13px 14px;
+            }
+        }
         @media (prefers-reduced-motion: reduce) {
             *,
             *::before,
@@ -3024,6 +3488,13 @@
                 stroke-dashoffset: 0 !important;
                 animation: none !important;
             }
+            .toggle-switch:active::after,
+            .toggle-switch.on:active::after {
+                width: 22px;
+            }
+            .toggle-switch.on:active::after {
+                transform: translate3d(20px, 0, 0);
+            }
         }
         html.reduce-motion *,
         html.reduce-motion *::before,
@@ -3044,4 +3515,11 @@
             stroke-dasharray: none !important;
             stroke-dashoffset: 0 !important;
             animation: none !important;
+        }
+        html.reduce-motion .toggle-switch:active::after,
+        html.reduce-motion .toggle-switch.on:active::after {
+            width: 22px;
+        }
+        html.reduce-motion .toggle-switch.on:active::after {
+            transform: translate3d(20px, 0, 0);
         }
