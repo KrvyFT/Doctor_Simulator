@@ -27,7 +27,7 @@
             const notif = gameState.notifications.find(n => n.id === notifId);
             if (!notif) return;
             let delay = (gameState.settings.notifAutoDismissSec || 8) * 1000;
-            if (notif.type === 'change' || notif.type === 'finish_diag') {
+            if (notif.type === 'change' || notif.type === 'finish_diag' || notif.type === 'surgery_ok' || notif.type === 'surgery_warn') {
                 delay = Math.max(delay, 12000);
             } else if (notif.type === 'return_urgent') {
                 delay = Math.max(delay, 15000);
@@ -59,12 +59,16 @@
         function renderNotifications() {
             const container = document.getElementById('notifStack');
             if (!container) return;
+            const band = typeof container.closest === 'function' ? container.closest('.notification-band') : null;
             const ordered = [
                 ...gameState.notifications.filter(n => n.type === 'return_urgent'),
                 ...gameState.notifications.filter(n => n.type !== 'return_urgent')
             ];
             const visible = ordered.slice(0, 3);
             const extra = ordered.length - 3;
+            if (band && band.classList) {
+                band.classList.toggle('has-notifications', visible.length > 0);
+            }
             let html = '';
             visible.forEach((n, idx) => {
                 const isExtracted = gameState.extractedNotifId === n.id;
@@ -74,6 +78,7 @@
                 if (isExtracted) extraClass = 'extracted';
                 if (n.type === 'return_urgent') extraClass += ' notif-urgent';
                 if (n.type === 'finish_diag') extraClass += ' notif-finish';
+                if (n.type === 'surgery_warn') extraClass += ' notif-urgent';
 
                 let iconColor = {
                     admit: 'var(--notif-admit)',
@@ -81,7 +86,10 @@
                     followup: 'var(--notif-followup)',
                     lab: 'var(--notif-lab)',
                     finish_diag: 'var(--active)',
-                    return_urgent: 'var(--danger)'
+                    return_urgent: 'var(--danger)',
+                    surgery_sched: '#2563EB',
+                    surgery_ok: 'var(--ok)',
+                    surgery_warn: 'var(--danger)'
                 }[n.type] || 'var(--muted)';
                 if (n.type === 'finish_diag' && n.meta?.report?.gradeLevel) {
                     const gradeColorMap = {
@@ -100,7 +108,10 @@
                     followup: '患者复诊',
                     lab: '检查完毕',
                     finish_diag: '诊断结束',
-                    return_urgent: '病情恶化返院'
+                    return_urgent: '病情恶化返院',
+                    surgery_sched: '已预约手术',
+                    surgery_ok: '手术完成',
+                    surgery_warn: '手术完成 · 异常'
                 }[n.type] || n.type;
                 const iconChar = {
                     admit: '入',
@@ -108,7 +119,10 @@
                     followup: '诊',
                     lab: '检',
                     finish_diag: '结',
-                    return_urgent: '返'
+                    return_urgent: '返',
+                    surgery_sched: '术',
+                    surgery_ok: '术',
+                    surgery_warn: '术'
                 }[n.type] || '信';
 
                 let nameLine = `${escapeHtml(n.name)} · ${escapeHtml(getSlotLabel(n.slotKey))}`;
@@ -162,7 +176,7 @@
                 }
                 return;
             }
-            if (notif.type === 'return_urgent') {
+            if (notif.type === 'return_urgent' || notif.type === 'surgery_ok' || notif.type === 'surgery_warn') {
                 dismissNotification(notifId, true);
                 return;
             }

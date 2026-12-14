@@ -295,13 +295,73 @@
         return Number(Math.min(MAX_DETERIORATION_RETURN_PROBABILITY, Math.max(0, probability)).toFixed(2));
     }
 
+    function getSurgeryScoreDelta(gameState) {
+        if (!gameState) return 0;
+        const ok = Number.isFinite(Number(gameState.successfulSurgeries))
+            ? Math.max(0, Math.floor(Number(gameState.successfulSurgeries)))
+            : 0;
+        const wrong = Number.isFinite(Number(gameState.wrongSurgeries))
+            ? Math.max(0, Math.floor(Number(gameState.wrongSurgeries)))
+            : 0;
+        const redundant = Number.isFinite(Number(gameState.redundantSurgeries))
+            ? Math.max(0, Math.floor(Number(gameState.redundantSurgeries)))
+            : 0;
+        return 50 * ok - 60 * wrong - 30 * redundant;
+    }
+
+    function applySurgeryOutcome(patient, gameState, options = {}) {
+        if (!patient || !gameState) {
+            throw new TypeError("patient and gameState are required");
+        }
+        if (!Number.isFinite(Number(gameState.successfulSurgeries))) gameState.successfulSurgeries = 0;
+        if (!Number.isFinite(Number(gameState.wrongSurgeries))) gameState.wrongSurgeries = 0;
+        if (!Number.isFinite(Number(gameState.redundantSurgeries))) gameState.redundantSurgeries = 0;
+
+        const alreadyResolved = Boolean(options.wasAlreadyResolved || patient.surgeryResolved === true);
+        if (alreadyResolved) {
+            gameState.redundantSurgeries++;
+            patient.lastSurgeryOutcome = "redundant";
+            return { kind: "redundant", scoreDelta: -30, offsetWrongCount: 0 };
+        }
+
+        if (options.correct === true) {
+            const offsetWrongCount = Math.max(0, Math.floor(Number(patient.unoffsetWrongSurgeries || 0)));
+            if (offsetWrongCount > 0) {
+                gameState.wrongSurgeries = Math.max(0, gameState.wrongSurgeries - offsetWrongCount);
+                patient.unoffsetWrongSurgeries = 0;
+            }
+            gameState.successfulSurgeries++;
+            patient.surgeryResolved = true;
+            patient.lastSurgeryOutcome = "success";
+            return {
+                kind: "success",
+                scoreDelta: 50 + offsetWrongCount * 60,
+                offsetWrongCount
+            };
+        }
+
+        gameState.wrongSurgeries++;
+        patient.unoffsetWrongSurgeries = Math.max(0, Math.floor(Number(patient.unoffsetWrongSurgeries || 0))) + 1;
+        patient.lastSurgeryOutcome = "wrong";
+        return {
+            kind: options.hasSurgicalIndication ? "wrong" : "unindicated",
+            scoreDelta: -60,
+            offsetWrongCount: 0
+        };
+    }
+
     function createPostDischargeMonitor(patient, options = {}) {
         if (!patient) throw new TypeError("patient is required");
         const nowMinutes = Number(options.nowMinutes || 0);
         const difficultyMultiplier = Number(options.deteriorationMultiplier || 1.0);
         const source = options.source || "discharge";
         const isOutpatientOrER = Boolean(options.isOutpatientOrER);
-        const treatmentResolved = isTreatmentResolved(patient);
+        const surgeryStabilized = Boolean(
+            patient.surgeryResolved === true &&
+            patient.stabilized === true &&
+            patient.lastSurgeryOutcome === "success"
+        );
+        const treatmentResolved = isTreatmentResolved(patient) || surgeryStabilized;
         const unstableFaceIds = ["F3", "F4", "F5", "F6", "F7"];
         const hasUnstableFace = unstableFaceIds.includes(patient.faceId) ||
             (patient.faceId === "F8" && !patient.stabilized);
@@ -309,7 +369,7 @@
         const diagWrong = Boolean(patient.diagnosisId && patient.diagnosisCorrect === false);
         const criticalUnstable = Boolean(patient.critical && !patient.stabilized);
         const admissionUnmet = Boolean(patient.needsAdmission && isOutpatientOrER && !patient.stabilized);
-        const worsened = patient.treatOutcome === "worsened";
+        const worsened = patient.treatOutcome === "worsened" || patient.lastSurgeryOutcome === "wrong";
 
         let riskPerMin = 0;
         if (criticalUnstable) riskPerMin += 3.5;
@@ -325,7 +385,10 @@
             riskPerMin += 1.0;
         }
 
-        const shouldDeteriorate = riskPerMin > 0 && !(treatmentResolved && patient.diagnosisCorrect === true && !criticalUnstable && !admissionUnmet);
+        const shouldDeteriorate = riskPerMin > 0 && !(
+            (treatmentResolved && patient.diagnosisCorrect === true && !criticalUnstable && !admissionUnmet && !worsened) ||
+            (surgeryStabilized && !criticalUnstable && !admissionUnmet && !diagWrong)
+        );
         const diffScale = Math.max(0.75, difficultyMultiplier);
         const deteriorationRatePerMin = shouldDeteriorate
             ? Number((riskPerMin * diffScale).toFixed(2))
@@ -474,6 +537,8 @@
         recordTreatmentSuccess,
         getCompletenessGrade,
         getReturnHospitalPenalty,
+        getSurgeryScoreDelta,
+        applySurgeryOutcome,
         evaluateDiagnosisCompleteness,
         applyCompletenessScore,
         createPostDischargeMonitor,

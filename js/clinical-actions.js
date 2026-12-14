@@ -53,7 +53,7 @@
 
         function openExamModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p) return;
+            if (!p || p.inSurgery) return;
             let html = `<div class="modal-header"><h2>开具检查 · ${p.name}</h2>
         <button class="modal-close" id="modalClose">×</button></div>
         <div class="modal-body">`;
@@ -97,7 +97,7 @@
 
         function openDiagnosisModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p) return;
+            if (!p || p.inSurgery) return;
             const opts = getDiagnosisOptionsForDifficulty(p.caseData, gameState.difficulty);
             let html = `<div class="modal-header"><h2>诊断 · ${p.name}</h2>
         <button class="modal-close" id="modalClose">×</button></div>
@@ -143,24 +143,131 @@
         }
 
         function updateConsultButtonState(p) {
-            if (!p || !p.diagnosisId) {
-                document.getElementById('btnConsult').disabled = true;
-                document.getElementById('btnConsult').title = '请先给出诊断';
+            const btnConsult = document.getElementById('btnConsult');
+            if (!btnConsult) return;
+            if (!p || p.inSurgery) {
+                btnConsult.disabled = true;
+                btnConsult.title = p?.inSurgery ? '患者正在手术中' : '请先给出诊断';
+                return;
+            }
+            if (!p.diagnosisId) {
+                btnConsult.disabled = true;
+                btnConsult.title = '请先给出诊断';
                 return;
             }
             const diag = p.caseData.diagnosisOptions.find(o => o.id === p.diagnosisId);
             if (!diag || diag.primaryDept === gameState.department) {
-                document.getElementById('btnConsult').disabled = true;
-                document.getElementById('btnConsult').title = '该诊断属本科诊疗范围，无需会诊';
+                btnConsult.disabled = true;
+                btnConsult.title = '该诊断属本科诊疗范围，无需会诊';
             } else {
-                document.getElementById('btnConsult').disabled = false;
-                document.getElementById('btnConsult').title = '超出本科范围，可申请会诊';
+                btnConsult.disabled = false;
+                btnConsult.title = '超出本科范围，可申请会诊';
             }
+        }
+
+        function getSurgeryEligibility(p) {
+            if (!p || p.status !== 'active') return { allowed: false, reason: 'inactive' };
+            if (p.inSurgery) return { allowed: false, reason: 'in_surgery' };
+            const inWard = Boolean(p.slotKey && p.slotKey.startsWith('wd-'));
+            if (inWard || p.critical) {
+                return { allowed: true, reason: 'ok' };
+            }
+            return { allowed: false, reason: 'needs_admission' };
+        }
+
+        function openSurgeryModal(patientId) {
+            const p = gameState.patients.find(pp => pp.uid === patientId);
+            if (!p || p.status !== 'active') return;
+            const eligibility = getSurgeryEligibility(p);
+            if (!eligibility.allowed) {
+                if (eligibility.reason === 'needs_admission') {
+                    showModal(
+                        '需先收治入院',
+                        '门诊患者需先收治入院，再安排手术。',
+                        [
+                            {
+                                label: '去收治入院',
+                                action: () => {
+                                    closeModal();
+                                    handleTransfer(p.uid);
+                                }
+                            },
+                            {
+                                label: '知道了',
+                                action: () => closeModal(),
+                                cls: 'btn-secondary'
+                            }
+                        ]
+                    );
+                }
+                return;
+            }
+
+            const plan = getSurgeryChoicesForCase(p.caseData);
+            const choices = plan.choices || [];
+            if (!choices.length) return;
+
+            const repeatWarning = p.surgeryResolved
+                ? '<div class="surgery-repeat-warn">提示：该患者已完成对症手术，再次预约手术将按重复手术扣分（-30 分）。</div>'
+                : '';
+
+            let html = `<div class="modal-header"><h2>预约手术 · ${escapeHtml(p.name)}</h2>
+        <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
+        <div class="modal-body">
+          ${repeatWarning}
+          <p class="surgery-modal-hint">请结合当前病情在以下 3 个术式中选择一项（术前准备约 10 分钟，术后返回原床位）：</p>
+          <div class="surgery-option-list">`;
+
+            choices.forEach((choice) => {
+                const showHint = Boolean(gameState.settings.hintsEnabled && choice.correct);
+                html += `<div class="diag-option surgery-option ${showHint ? 'hint-highlight' : ''}" data-surgery-id="${escapeHtml(choice.id)}" style="cursor:pointer;">
+            <input type="radio" name="surgeryChoice" value="${escapeHtml(choice.id)}">
+            <div class="surgery-option-content">
+              <div class="surgery-option-head">
+                <span class="surgery-option-name">${escapeHtml(choice.displayName)}</span>
+                <span class="surgery-option-time">约 ${choice.durationMin} 分钟</span>
+                ${showHint ? '<span class="hint-badge">提示</span>' : ''}
+              </div>
+              <div class="surgery-option-desc">${escapeHtml(choice.description)}</div>
+            </div>
+          </div>`;
+            });
+
+            html += `</div></div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="surgeryCancel">取消</button>
+          <button class="btn-primary" id="surgeryConfirm" disabled>确认预约</button>
+        </div>`;
+
+            showModalHTML(html);
+            document.getElementById('modalClose')?.addEventListener('click', closeModal);
+            document.getElementById('surgeryCancel')?.addEventListener('click', closeModal);
+
+            const confirmBtn = document.getElementById('surgeryConfirm');
+            let selectedId = null;
+            document.querySelectorAll('.surgery-option').forEach(el => {
+                el.addEventListener('click', () => {
+                    document.querySelectorAll('.surgery-option').forEach(item => item.classList.remove('selected'));
+                    el.classList.add('selected');
+                    const radio = el.querySelector('input[type="radio"]');
+                    if (radio) radio.checked = true;
+                    selectedId = el.dataset.surgeryId;
+                    if (confirmBtn) confirmBtn.disabled = false;
+                });
+            });
+
+            confirmBtn?.addEventListener('click', () => {
+                if (!selectedId) return;
+                const chosen = choices.find(c => c.id === selectedId);
+                if (!chosen) return;
+                closeModal();
+                schedulePatientSurgery(p.uid, chosen, plan.hasSurgicalIndication);
+            });
         }
 
         function openConsultModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p) return;
+            if (!p || p.inSurgery) return;
             if (!p.diagnosisId) return;
             const diag = p.caseData.diagnosisOptions.find(o => o.id === p.diagnosisId);
             if (!diag || diag.primaryDept === gameState.department) return;
@@ -201,7 +308,7 @@
 
         function openDrugModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p || GameScoring.isTreatmentResolved(p)) return;
+            if (!p || p.inSurgery || GameScoring.isTreatmentResolved(p)) return;
             const isEasyMode = gameState.difficulty === 'easy' || gameState.difficulty === 'normal';
             if (isEasyMode) {
                 const choices = getShortDrugChoices(p.caseData);
@@ -343,7 +450,7 @@
 
         function openDeviceModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p || GameScoring.isTreatmentResolved(p)) return;
+            if (!p || p.inSurgery || GameScoring.isTreatmentResolved(p)) return;
             const isEasyMode = gameState.difficulty === 'easy' || gameState.difficulty === 'normal';
             if (isEasyMode) {
                 const choices = getShortDeviceChoices(p.caseData);

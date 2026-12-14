@@ -47,9 +47,12 @@
                     change: 390,
                     followup: 780,
                     lab: 520,
-                    finish_diag: 700
+                    finish_diag: 700,
+                    surgery_sched: 600,
+                    surgery_ok: 820,
+                    surgery_warn: 370
                 }[type] || 500;
-                this.tone(frequency, type === 'change' ? 0.09 : 0.06, 0.05, 'sine');
+                this.tone(frequency, (type === 'change' || type === 'surgery_warn') ? 0.09 : 0.06, 0.05, 'sine');
             },
             startMusic() {
                 if (!gameState.settings.music) return;
