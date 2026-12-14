@@ -309,7 +309,7 @@ test('schedule surgery workflow: outpatient prompt, 3 choices, in-surgery lock, 
     const opSetup = await page.evaluate(() => {
         let op = gameState.patients.find(p => p.status === 'active' && p.slotKey?.startsWith('op-') && !p.critical);
         if (!op) {
-            const surgicalCase = CASES.find(c => c.id === 'gs_appendicitis') || CASES.find(c => c.department === 'general_surgery');
+            const surgicalCase = CASES.find(c => c.id === 'gs_appendicitis_01') || CASES.find(c => c.department === 'general_surgery');
             op = spawnPatient(surgicalCase, 'op-01', false);
         }
         selectPatient(op.uid, op.slotKey);
@@ -325,11 +325,17 @@ test('schedule surgery workflow: outpatient prompt, 3 choices, in-surgery lock, 
     await btnSurgery.click();
     await expect(page.locator('.modal-panel')).toContainText('门诊患者需先收治入院，再安排手术');
     await page.locator('.modal-actions button', { hasText: '去收治入院' }).click();
+    // Complete the admission modal opened by "去收治入院" so the modal backdrop closes cleanly.
+    const admitConfirmBtn = page.locator('.modal-actions button', { hasText: '收治入院' });
+    await expect(admitConfirmBtn).toBeVisible();
+    await admitConfirmBtn.click();
+    await expect(page.locator('.modal-backdrop')).toHaveCount(0);
 
     // Ensure a ward surgical patient (急性阑尾炎) is selected and test the 3-option surgery modal.
     const wardSetup = await page.evaluate(() => {
-        const appendicitis = CASES.find(c => c.id === 'gs_appendicitis');
-        let wardP = gameState.patients.find(p => p.status === 'active' && p.slotKey?.startsWith('wd-') && p.caseData.id === 'gs_appendicitis');
+        const appendicitis = CASES.find(c => c.id === 'gs_appendicitis_01');
+        if (!appendicitis) throw new Error('gs_appendicitis_01 not found in CASES');
+        let wardP = gameState.patients.find(p => p.status === 'active' && p.slotKey?.startsWith('wd-') && p.caseData.id === 'gs_appendicitis_01');
         if (!wardP) {
             const freeSlot = findEmptySlot('ward') || 'wd-06';
             if (getPatientBySlot(freeSlot)) {
