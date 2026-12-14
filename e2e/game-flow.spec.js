@@ -319,7 +319,7 @@ test('schedule surgery workflow: outpatient prompt, 3 choices, in-surgery lock, 
     const btnSurgery = page.locator('#btnSurgery');
     await expect(btnSurgery).toBeVisible();
     await expect(btnSurgery).toHaveClass(/btn-soft-disabled/);
-    await expect(btnSurgery).toHaveAttribute('aria-disabled', 'true');
+    await expect(btnSurgery).toHaveAttribute('data-soft-disabled', 'true');
     await expect(page.locator('#btnFinishDiagnosis')).toHaveClass(/btn-exit-full/);
 
     await btnSurgery.click();

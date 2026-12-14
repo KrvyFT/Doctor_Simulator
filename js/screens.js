@@ -478,7 +478,7 @@
                 const surgeryBtnClass = `btn-secondary${surgerySoftDisabled ? ' btn-soft-disabled' : ''}`;
                 const surgeryBtnAttr = inSurgery
                     ? 'disabled'
-                    : (surgerySoftDisabled ? 'aria-disabled="true"' : '');
+                    : (surgerySoftDisabled ? 'data-soft-disabled="true"' : '');
                 const surgeryBtnTitle = inSurgery
                     ? '患者正在手术中'
                     : (surgerySoftDisabled ? '门诊患者需先收治入院，再安排手术' : '结合病情预约手术');
