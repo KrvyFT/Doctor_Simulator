@@ -154,11 +154,23 @@ test('outpatient finish diagnosis scores in real time, shows detail modal, and r
 
     const afterFinish = await page.evaluate((uid) => {
         const p = gameState.patients.find(item => item.uid === uid);
-        return { status: p?.status, minutes: gameState.gameMinutes, hasMonitor: !!p?.postDischargeMonitor?.active };
+        const prob = p?.postDischargeMonitor?.returnProbability;
+        if (p?.postDischargeMonitor) {
+            // Pin the probability draw in E2E after asserting the production probability cap (<= 60%).
+            p.postDischargeMonitor.returnRoll = 0.1;
+        }
+        return {
+            status: p?.status,
+            minutes: gameState.gameMinutes,
+            hasMonitor: !!p?.postDischargeMonitor?.active,
+            returnProbability: prob
+        };
     }, beforeFinish.uid);
     expect(afterFinish.status).toBe('discharged');
     expect(afterFinish.minutes).toBe(beforeFinish.minutes);
     expect(afterFinish.hasMonitor).toBe(true);
+    expect(afterFinish.returnProbability).toBeGreaterThan(0);
+    expect(afterFinish.returnProbability).toBeLessThanOrEqual(0.6);
 
     // Click finish_diag notification to open completeness detail modal
     const finishNotif = page.locator('.notification-card[data-notif-type="finish_diag"]').first();

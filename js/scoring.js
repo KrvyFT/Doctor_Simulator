@@ -276,6 +276,25 @@
         return report;
     }
 
+    const SEVERE_RETURN_COMPLEXITY_REDLINE = -70;
+    const MAX_DETERIORATION_RETURN_PROBABILITY = 0.6;
+
+    function computeDeteriorationReturnProbability(flags) {
+        if (!flags || !flags.shouldDeteriorate) return 0;
+        let probability = 0.3;
+        if (flags.criticalUnstable || flags.worsened) {
+            probability = 0.6;
+        } else if (
+            flags.admissionUnmet ||
+            (!flags.treatmentResolved && (flags.diagMissing || flags.diagWrong))
+        ) {
+            probability = 0.55;
+        } else if (!flags.treatmentResolved) {
+            probability = 0.45;
+        }
+        return Number(Math.min(MAX_DETERIORATION_RETURN_PROBABILITY, Math.max(0, probability)).toFixed(2));
+    }
+
     function createPostDischargeMonitor(patient, options = {}) {
         if (!patient) throw new TypeError("patient is required");
         const nowMinutes = Number(options.nowMinutes || 0);
@@ -311,6 +330,15 @@
         const deteriorationRatePerMin = shouldDeteriorate
             ? Number((riskPerMin * diffScale).toFixed(2))
             : 0;
+        const returnProbability = computeDeteriorationReturnProbability({
+            shouldDeteriorate,
+            criticalUnstable,
+            worsened,
+            admissionUnmet,
+            treatmentResolved,
+            diagMissing,
+            diagWrong
+        });
         const baselineComplexity = Number(patient.complexity ?? -20);
         const baselineSeverityTier = Number(
             patient.severityTier ?? getSeverityTierFromComplexity(baselineComplexity)
@@ -332,12 +360,16 @@
             stabilizedAtDischarge: Boolean(patient.stabilized),
             shouldDeteriorate,
             deteriorationRatePerMin,
+            returnProbability,
+            returnRolled: false,
+            returnRoll: null,
+            deterioratedWithoutReturn: false,
             triggered: false,
             triggerReason: null
         };
     }
 
-    function advancePostDischargeMonitor(monitor, deltaMinutes) {
+    function advancePostDischargeMonitor(monitor, deltaMinutes, options = {}) {
         if (!monitor || !monitor.active || monitor.triggered) {
             return { triggered: false, expired: false };
         }
@@ -369,31 +401,61 @@
             const criticalEscalated =
                 (monitor.baselineCritical && !monitor.stabilizedAtDischarge && totalDrop >= 5) ||
                 (!monitor.baselineCritical && monitor.currentCritical);
-            const crossedSevereRedline = monitor.currentComplexity <= -50 && totalDrop >= 4;
+            const crossedSevereRedline =
+                monitor.currentComplexity <= SEVERE_RETURN_COMPLEXITY_REDLINE && totalDrop >= 4;
 
+            let deteriorationReason = null;
             if (criticalEscalated) {
-                monitor.triggered = true;
-                monitor.active = false;
-                monitor.triggerReason = "危重病情迅速恶化";
-                return { triggered: true, expired: false, reason: monitor.triggerReason };
+                deteriorationReason = "危重病情迅速恶化";
+            } else if (totalDrop >= 10) {
+                deteriorationReason = "离院后短时间内病情急剧下滑";
+            } else if (tierIncreased && totalDrop >= 6) {
+                deteriorationReason = "离院后病情分级加重";
+            } else if (crossedSevereRedline) {
+                deteriorationReason = "离院后病情跌破警戒线";
             }
-            if (totalDrop >= 10) {
-                monitor.triggered = true;
+
+            if (deteriorationReason) {
+                const rawProb = monitor.returnProbability === undefined || monitor.returnProbability === null
+                    ? MAX_DETERIORATION_RETURN_PROBABILITY
+                    : Number(monitor.returnProbability);
+                const effectiveProbability = Math.min(
+                    MAX_DETERIORATION_RETURN_PROBABILITY,
+                    Math.max(0, Number.isFinite(rawProb) ? rawProb : 0)
+                );
+                const randomFn = typeof options.randomFn === "function" ? options.randomFn : Math.random;
+                const roll = monitor.returnRoll !== undefined && monitor.returnRoll !== null
+                    ? Number(monitor.returnRoll)
+                    : Number(randomFn());
+                monitor.returnRolled = true;
+                monitor.returnRoll = roll;
                 monitor.active = false;
-                monitor.triggerReason = "离院后短时间内病情急剧下滑";
-                return { triggered: true, expired: false, reason: monitor.triggerReason };
-            }
-            if (tierIncreased && totalDrop >= 6) {
-                monitor.triggered = true;
-                monitor.active = false;
-                monitor.triggerReason = "离院后病情分级加重";
-                return { triggered: true, expired: false, reason: monitor.triggerReason };
-            }
-            if (crossedSevereRedline) {
-                monitor.triggered = true;
-                monitor.active = false;
-                monitor.triggerReason = "离院后病情跌破警戒线";
-                return { triggered: true, expired: false, reason: monitor.triggerReason };
+
+                if (roll < effectiveProbability) {
+                    monitor.triggered = true;
+                    monitor.triggerReason = deteriorationReason;
+                    return {
+                        triggered: true,
+                        expired: false,
+                        deteriorated: true,
+                        reason: deteriorationReason,
+                        returnProbability: effectiveProbability,
+                        roll
+                    };
+                }
+
+                monitor.triggered = false;
+                monitor.deterioratedWithoutReturn = true;
+                monitor.triggerReason = null;
+                return {
+                    triggered: false,
+                    expired: true,
+                    deteriorated: true,
+                    skippedByProbability: true,
+                    reason: deteriorationReason,
+                    returnProbability: effectiveProbability,
+                    roll
+                };
             }
         }
 
@@ -405,6 +467,8 @@
     }
 
     return {
+        SEVERE_RETURN_COMPLEXITY_REDLINE,
+        MAX_DETERIORATION_RETURN_PROBABILITY,
         applyDiagnosisResult,
         isTreatmentResolved,
         recordTreatmentSuccess,
