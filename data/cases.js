@@ -1031,6 +1031,269 @@ window.CASES_DATA = {
         "sourceNote": "教学虚构；参考横纹肌溶解公开教学材料精神改编"
       },
       "sourceNote": "教学虚构；参考横纹肌溶解公开教学材料精神改编"
+    },
+    {
+      "id": "neph_dkd_01",
+      "department": "nephrology",
+      "title": "泡沫尿伴水肿乏力",
+      "sex": "male",
+      "ageRange": [
+        52,
+        68
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "蛋白尿伴水肿",
+      "initialComplexity": -36,
+      "initialFace": "F3",
+      "chiefComplaint": "「糖尿病十几年了，近三个月尿里泡沫多、腿也肿，上楼发慌。」",
+      "medicalRecord": "2 型糖尿病 12 年，高血压 5 年未规律控制；近 3 月双下肢指凹性水肿伴泡沫尿，近 2 周活动后乏力气短。",
+      "patientStatement": "「尿里泡沫半天消不掉，小腿一按一个坑，最近干点活就喘。」",
+      "physicalExam": "T 36.5℃ P 88 次/分 R 20 次/分 BP 158/98 mmHg。睑结膜苍白，双肺清，心律齐，双下肢中度指凹性水肿。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -36,
+        -26,
+        -46
+      ],
+      "labelProgression": [
+        "蛋白尿伴水肿",
+        "糖尿病肾病3期",
+        "蛋白尿加重"
+      ],
+      "exams": [
+        {
+          "id": "ua",
+          "result": "尿蛋白 3+，尿糖 3+，镜检红细胞 0-2/HP",
+          "displayName": "尿常规（UA）",
+          "timeCost": 15
+        },
+        {
+          "id": "urine_protein",
+          "result": "24h 尿蛋白定量 4.2 g（大量蛋白尿）",
+          "displayName": "尿蛋白定量（24h 尿蛋白）",
+          "timeCost": 30
+        },
+        {
+          "id": "renal",
+          "result": "Scr 210 μmol/L，BUN 11.5 mmol/L",
+          "displayName": "肾功能（BUN/Cr）",
+          "timeCost": 20
+        },
+        {
+          "id": "egfr",
+          "result": "eGFR 35 ml/min/1.73m²（CKD 3b 期）",
+          "displayName": "估算肾小球滤过率（eGFR）",
+          "timeCost": 20
+        },
+        {
+          "id": "cbc",
+          "result": "Hb 88 g/L（正细胞正色素中度肾性贫血）",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "hba1c",
+          "result": "HbA1c 8.6%（血糖控制欠佳）",
+          "displayName": "糖化血红蛋白（HbA1c）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "dkd",
+          "label": "糖尿病肾脏病（合并肾性贫血）",
+          "correct": true,
+          "primaryDept": "nephrology"
+        },
+        {
+          "id": "iga_neph",
+          "label": "IgA 肾病",
+          "correct": false,
+          "primaryDept": "nephrology"
+        },
+        {
+          "id": "hf_edema",
+          "label": "慢性心力衰竭",
+          "correct": false,
+          "primaryDept": "cardiology"
+        },
+        {
+          "id": "ida_only",
+          "label": "单纯缺铁性贫血",
+          "correct": false,
+          "primaryDept": "hematology"
+        },
+        {
+          "id": "hypothyroid_edema",
+          "label": "甲状腺功能减退水肿",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        }
+      ],
+      "correctDiagnosisId": "dkd",
+      "correctDrugIds": [
+        "irbesartan",
+        "dapagliflozin",
+        "epoetin"
+      ],
+      "decoyDrugIds": [
+        "ibuprofen",
+        "kcl_iv"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "DKD 首选 ARB+SGLT2i 护肾降蛋白尿，合并肾性贫血予促红素，避用肾毒性 NSAIDs。",
+      "deteriorationStep": -8,
+      "deteriorationInterval": 55,
+      "baseCaseId": "neph_dkd_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "发现糖尿病 12 年，双下肢水肿伴泡沫尿 3 月，乏力 2 周",
+        "presentIllness": "12 年前确诊 2 型糖尿病，近期自行减药致空腹血糖波动于 9–11 mmol/L。3 月前起出现双下肢凹陷性水肿及持久泡沫尿，伴血压升高；2 周来活动后心悸乏力、面色苍白，无肉眼血尿。",
+        "pastHistory": "2 型糖尿病 12 年；高血压 5 年，最高 160/95 mmHg；眼底示背景期糖尿病视网膜病变",
+        "allergyHistory": "否认药物及食物过敏史",
+        "personalHistory": "不吸烟，偶饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "母亲有 2 型糖尿病史",
+        "physicalExam": "T 36.5℃ P 88 次/分 R 20 次/分 BP 158/98 mmHg。贫血貌，睑结膜苍白，双肺清，双下肢中度指凹性水肿。",
+        "specialtyExam": "肾脏：双肾区无叩痛；眼底见微动脉瘤及小出血点",
+        "auxExamsOnArrival": "24h 尿蛋白 4.2 g，Scr 210 μmol/L，eGFR 35，Hb 88 g/L，HbA1c 8.6%",
+        "preArrivalImpression": "糖尿病肾脏病（CKD 3b 期）、高血压、肾性贫血",
+        "arrivalPlanNote": "低盐优质低蛋白饮食；启动 ARB 联合 SGLT2 抑制剂心肾保护，规范纠正肾性贫血并复查血钾肌酐【审】",
+        "recordSignedBy": "肾内科门诊医师（系统）",
+        "sourceNote": "改编自《中国糖尿病肾脏病防治指南》及 KDIGO 临床教学标准化病人病例，已去标识"
+      },
+      "sourceNote": "改编自《中国糖尿病肾脏病防治指南》及 KDIGO 临床教学标准化病人病例，已去标识"
+    },
+    {
+      "id": "neph_hyperuricemia_ckd_01",
+      "department": "nephrology",
+      "title": "反复关节痛伴血肌酐轻升",
+      "sex": "male",
+      "ageRange": [
+        38,
+        55
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "高尿酸伴肾损",
+      "initialComplexity": -28,
+      "initialFace": "F2",
+      "chiefComplaint": "「痛风老犯，这次查体说尿酸快六百，肌酐也高了。」",
+      "medicalRecord": "反复第一跖趾关节痛风发作 5 年，耳轮触及痛风石；目前关节间歇期无急性红肿，门诊复查高尿酸伴 eGFR 轻度下降。",
+      "patientStatement": "「以前疼了才吃止痛药，不疼就没管，没想到把肾也伤了。」",
+      "physicalExam": "T 36.6℃ P 76 次/分 R 17 次/分 BP 138/86 mmHg。左耳轮见 2 枚黄白色皮下痛风石，双足关节目前无明显红肿压痛，双下肢无水肿。",
+      "faceProgression": [
+        "F2",
+        "F1",
+        "F3"
+      ],
+      "complexityProgression": [
+        -28,
+        -18,
+        -38
+      ],
+      "labelProgression": [
+        "高尿酸伴肾损",
+        "痛风性肾病",
+        "肾功能波动"
+      ],
+      "exams": [
+        {
+          "id": "uric_acid",
+          "result": "血尿酸 565 μmol/L（显著升高）",
+          "displayName": "血尿酸（UA）",
+          "timeCost": 20
+        },
+        {
+          "id": "renal",
+          "result": "Scr 124 μmol/L，BUN 8.4 mmol/L",
+          "displayName": "肾功能（BUN/Cr）",
+          "timeCost": 20
+        },
+        {
+          "id": "ua",
+          "result": "尿 pH 5.2（偏酸），尿蛋白 1+，可见尿酸盐结晶",
+          "displayName": "尿常规（UA）",
+          "timeCost": 15
+        },
+        {
+          "id": "us_renal",
+          "result": "双肾髓质回声增强，右肾见 4 mm 细小结石",
+          "displayName": "肾脏超声检查（肾脏 US）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "gout_nephropathy",
+          "label": "慢性痛风性肾病（高尿酸血症）",
+          "correct": true,
+          "primaryDept": "nephrology"
+        },
+        {
+          "id": "acute_pyelo",
+          "label": "急性肾盂肾炎",
+          "correct": false,
+          "primaryDept": "nephrology"
+        },
+        {
+          "id": "ra_kidney",
+          "label": "类风湿关节炎",
+          "correct": false,
+          "primaryDept": "immunology"
+        },
+        {
+          "id": "nephrotic",
+          "label": "原发性肾病综合征",
+          "correct": false,
+          "primaryDept": "nephrology"
+        },
+        {
+          "id": "bph_retention",
+          "label": "前列腺增生致梗阻性肾病",
+          "correct": false,
+          "primaryDept": "urology"
+        }
+      ],
+      "correctDiagnosisId": "gout_nephropathy",
+      "correctDrugIds": [
+        "febuxostat",
+        "sodium_bicarb_tab"
+      ],
+      "decoyDrugIds": [
+        "ibuprofen",
+        "hydrochlorothiazide"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "痛风性肾病伴结石选非布司他降尿酸+碳酸氢钠碱化尿液，避免噻嗪类利尿剂及反复 NSAIDs。",
+      "deteriorationStep": -7,
+      "deteriorationInterval": 60,
+      "baseCaseId": "neph_hyperuricemia_ckd_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "反复关节肿痛 5 年，发现血尿酸及肌酐升高 1 月",
+        "presentIllness": "5 年来反复夜间第一跖趾关节红肿热痛，每年发作 4 次以上，既往仅发作时自服止痛药，未规律降尿酸。1 月前体检发现血尿酸 565 μmol/L、血肌酐轻度升高，现处于关节间歇期就诊。",
+        "pastHistory": "高尿酸血症、痛风 5 年；高血压 2 年",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "喜食海鲜及啤酒，已建议严格戒酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "兄长有痛风史",
+        "physicalExam": "T 36.6℃ P 76 次/分 R 17 次/分 BP 138/86 mmHg。左耳轮见米粒大小痛风石，四肢关节无红肿。",
+        "specialtyExam": "肾脏：双肾区无叩痛，输尿管行程无压痛",
+        "auxExamsOnArrival": "血尿酸 565 μmol/L，Scr 124 μmol/L，尿 pH 5.2，肾脏超声见右肾小结石",
+        "preArrivalImpression": "痛风性肾病、高尿酸血症伴痛风石",
+        "arrivalPlanNote": "低嘌呤饮食与充足饮水；启动非布司他长期达标降尿酸（目标 <300 μmol/L）并碱化尿液，禁盲目用噻嗪利尿剂及 NSAIDs【审】",
+        "recordSignedBy": "肾内科门诊医师（系统）",
+        "sourceNote": "改编自《中国高尿酸血症与痛风诊疗指南》慢性痛风性肾病公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国高尿酸血症与痛风诊疗指南》慢性痛风性肾病公开教学病例，已去标识"
     }
   ],
   "cardiology": [
@@ -1831,6 +2094,254 @@ window.CASES_DATA = {
         "sourceNote": "教学改编，非公开原始病例"
       },
       "sourceNote": "教学改编，非公开原始病例"
+    },
+    {
+      "id": "card_afib_01",
+      "department": "cardiology",
+      "title": "反复心悸心律不齐",
+      "sex": "male",
+      "ageRange": [
+        58,
+        74
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "心悸脉律不齐",
+      "initialComplexity": -34,
+      "initialFace": "F3",
+      "chiefComplaint": "「心跳乱蹦，快慢不一，走两步就胸闷。」",
+      "medicalRecord": "高血压 8 年，糖尿病 4 年；近半年反复心悸胸闷，脉搏摸着时快时慢、强弱不等，无晕厥及胸痛。",
+      "patientStatement": "「心口老像揣了只兔子乱跳，手腕脉搏漏跳好几下。」",
+      "physicalExam": "T 36.5℃ P 106 次/分（心率 118 次/分） R 18 次/分 BP 136/82 mmHg。心律绝对不齐，第一心音强弱不等，脉搏短绌，双肺清。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -34,
+        -22,
+        -46
+      ],
+      "labelProgression": [
+        "心悸脉律不齐",
+        "持续性心房颤动",
+        "快室率房颤"
+      ],
+      "exams": [
+        {
+          "id": "ecg",
+          "result": "P 波消失代之以 f 波，R-R 间期绝对不齐，心室率 118 次/分",
+          "displayName": "心电图（ECG）",
+          "timeCost": 10
+        },
+        {
+          "id": "tsh",
+          "result": "TSH 正常（排除甲亢继发房颤）",
+          "displayName": "促甲状腺激素（TSH）",
+          "timeCost": 20
+        },
+        {
+          "id": "renal",
+          "result": "Scr 82 μmol/L（肾功能允许使用 NOAC）",
+          "displayName": "肾功能（BUN/Cr）",
+          "timeCost": 20
+        },
+        {
+          "id": "bnp",
+          "result": "BNP 轻度升高 190 pg/mL",
+          "displayName": "脑钠肽（BNP）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "afib",
+          "label": "持续性心房颤动",
+          "correct": true,
+          "primaryDept": "cardiology"
+        },
+        {
+          "id": "psvt",
+          "label": "阵发性室上性心动过速",
+          "correct": false,
+          "primaryDept": "cardiology"
+        },
+        {
+          "id": "hyperthyroid_card",
+          "label": "甲状腺功能亢进症",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "panic_palp",
+          "label": "惊恐障碍",
+          "correct": false,
+          "primaryDept": "psychiatry"
+        },
+        {
+          "id": "stemi_af",
+          "label": "急性心肌梗死",
+          "correct": false,
+          "primaryDept": "cardiology"
+        }
+      ],
+      "correctDiagnosisId": "afib",
+      "correctDrugIds": [
+        "metoprolol",
+        "rivaroxaban"
+      ],
+      "decoyDrugIds": [
+        "atropine_iv",
+        "ibuprofen"
+      ],
+      "correctDeviceIds": [
+        "ecg_machine"
+      ],
+      "handoffTip": "房颤遵循 ABC 路径：高 CHA2DS2-VASc 评分规范抗凝（如利伐沙班）+ β 阻滞剂控室率。",
+      "deteriorationStep": -8,
+      "deteriorationInterval": 55,
+      "baseCaseId": "card_afib_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "反复心悸、胸闷半年，加重 1 周",
+        "presentIllness": "半年前起无明显诱因反复出现心悸伴轻度活动后胸闷，自扪脉搏节律紊乱。近 1 周心悸持续不缓解，无胸痛大汗、无黑矇晕厥。",
+        "pastHistory": "高血压 8 年；2 型糖尿病 4 年（CHA2DS2-VASc 评分 ≥ 3 分）",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "戒烟 5 年，偶饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "父亲有脑卒中史",
+        "physicalExam": "T 36.5℃ 心率 118 次/分 脉率 106 次/分 BP 136/82 mmHg。心律绝对不齐，S1 强弱不等，双肺无啰音，双下肢无水肿。",
+        "specialtyExam": "心血管：典型房颤三联征（心律绝对不齐、第一心音强弱不等、脉搏短绌）",
+        "auxExamsOnArrival": "ECG 示心房颤动伴快心室率；甲功、肾功大致正常",
+        "preArrivalImpression": "持续性心房颤动（卒中高危）",
+        "arrivalPlanNote": "按房颤 ABC 路径管理：启动利伐沙班抗凝预防卒中，予美托洛尔控制静息心室率，择期超声心动图评估【审】",
+        "recordSignedBy": "心内科门诊医师（系统）",
+        "sourceNote": "改编自《中国心房颤动诊断和治疗指南》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国心房颤动诊断和治疗指南》公开临床教学病例，已去标识"
+    },
+    {
+      "id": "card_psvt_01",
+      "department": "cardiology",
+      "title": "突发突止心悸胸闷",
+      "sex": "female",
+      "ageRange": [
+        24,
+        42
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "突发极速心悸",
+      "initialComplexity": -42,
+      "initialFace": "F4",
+      "chiefComplaint": "「刚刚心跳突然飙到快两百，像打鼓一样，以前也能自己突然停掉。」",
+      "medicalRecord": "年轻女性，3 年来多次突发突止心悸，既往数分钟可自停；本次持续 40 分钟未止来诊，血压平稳、神清。",
+      "patientStatement": "「突然就跳得飞快，胸口憋得慌，但没有眼前发黑。」",
+      "physicalExam": "T 36.4℃ P 182 次/分 R 20 次/分 BP 114/72 mmHg。神清，心率 182 次/分、律绝对规整，双肺清，末梢暖。",
+      "faceProgression": [
+        "F4",
+        "F2",
+        "F5"
+      ],
+      "complexityProgression": [
+        -42,
+        -20,
+        -56
+      ],
+      "labelProgression": [
+        "突发极速心悸",
+        "室上速转复",
+        "快室率持续"
+      ],
+      "exams": [
+        {
+          "id": "ecg",
+          "result": "窄 QRS 波规则心动过速，心室率 182 次/分，未见明确窦性 P 波",
+          "displayName": "心电图（ECG）",
+          "timeCost": 10
+        },
+        {
+          "id": "cmp",
+          "result": "血钾 4.0 mmol/L，电解质正常",
+          "displayName": "电解质面板（电解质）",
+          "timeCost": 20
+        },
+        {
+          "id": "ctn",
+          "result": "肌钙蛋白阴性",
+          "displayName": "肌钙蛋白（cTn）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "psvt",
+          "label": "阵发性室上性心动过速（PSVT）",
+          "correct": true,
+          "primaryDept": "cardiology"
+        },
+        {
+          "id": "afib_fast",
+          "label": "快室率心房颤动",
+          "correct": false,
+          "primaryDept": "cardiology"
+        },
+        {
+          "id": "vt_wide",
+          "label": "室性心动过速",
+          "correct": false,
+          "primaryDept": "cardiology"
+        },
+        {
+          "id": "sinus_tach_anx",
+          "label": "焦虑致窦性心动过速",
+          "correct": false,
+          "primaryDept": "psychiatry"
+        },
+        {
+          "id": "pe_tach",
+          "label": "急性肺栓塞",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        }
+      ],
+      "correctDiagnosisId": "psvt",
+      "correctDrugIds": [
+        "verapamil"
+      ],
+      "decoyDrugIds": [
+        "atropine_iv",
+        "dopamine_iv"
+      ],
+      "correctDeviceIds": [
+        "ecg_machine",
+        "monitor_multi"
+      ],
+      "handoffTip": "血流动力学稳定的窄 QRS 室上速可行 Valsalva 动作或维拉帕米/普罗帕酮复律，后续建议射频消融根治。",
+      "deteriorationStep": -9,
+      "deteriorationInterval": 50,
+      "baseCaseId": "card_psvt_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "反复突发突止心悸 3 年，再发 40 分钟",
+        "presentIllness": "3 年来劳累或弯腰后偶发突发突止心悸，以往持续数分钟可自行终止。40 分钟前再发心悸伴轻度胸闷，心率极快但律齐，无晕厥、无胸痛。",
+        "pastHistory": "否认结构性心脏病及预激综合征病史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，偶饮咖啡",
+        "maritalObstetricHistory": "未婚；月经规则",
+        "familyHistory": "否认猝死家族史",
+        "physicalExam": "T 36.4℃ P 182 次/分 R 20 次/分 BP 114/72 mmHg。神清，心律规整 182 次/分，无杂音。",
+        "specialtyExam": "心血管：窄 QRS 规则心动过速，血压稳定，无休克表现",
+        "auxExamsOnArrival": "ECG 示阵发性室上性心动过速（182 次/分，窄 QRS）；血钾正常",
+        "preArrivalImpression": "阵发性室上性心动过速（血流动力学稳定）",
+        "arrivalPlanNote": "心电监护下行改良 Valsalva 动作或予维拉帕米复律，复律后复查心电图并告知射频消融根治指征【审】",
+        "recordSignedBy": "急诊/心内科医师（系统）",
+        "sourceNote": "改编自中华医学会《室上性心动过速诊断和治疗指南》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自中华医学会《室上性心动过速诊断和治疗指南》公开临床教学病例，已去标识"
     }
   ],
   "neurology": [
@@ -2489,6 +3000,260 @@ window.CASES_DATA = {
         "sourceNote": "改编自公开病例《一例急性脑梗死的分析》，URL：https://bingli.iiyi.com/show/59167-1.html。已去标识，虚构教学用途。"
       },
       "sourceNote": "改编自公开病例《一例急性脑梗死的分析》，URL：https://bingli.iiyi.com/show/59167-1.html。已去标识，虚构教学用途。"
+    },
+    {
+      "id": "neuro_tia_01",
+      "department": "neurology",
+      "title": "一过性偏瘫言语不清",
+      "sex": "male",
+      "ageRange": [
+        58,
+        72
+      ],
+      "critical": false,
+      "needsAdmission": true,
+      "initialLabel": "一过性偏瘫",
+      "initialComplexity": -58,
+      "initialFace": "F5",
+      "chiefComplaint": "「这三天右手突然没劲、说话大舌头三次了，每次十几分钟又全好了。」",
+      "medicalRecord": "高血压 10 年、糖尿病 5 年、长期吸烟；近 3 日反复发作右侧肢体无力伴言语不清，每次 15–20 分钟完全恢复，目前查体无残余缺损。",
+      "patientStatement": "「筷子啪一下就掉了，说话含糊，可等赶来医院又跟没事人一样。」",
+      "physicalExam": "T 36.6℃ P 78 次/分 R 17 次/分 BP 148/86 mmHg。神清语利，四肢肌力 5 级，病理征阴性，ABCD2 评分 ≥ 5 分（高危）。",
+      "faceProgression": [
+        "F5",
+        "F3",
+        "F6"
+      ],
+      "complexityProgression": [
+        -58,
+        -40,
+        -78
+      ],
+      "labelProgression": [
+        "一过性偏瘫",
+        "高危 TIA",
+        "卒中风险急升"
+      ],
+      "exams": [
+        {
+          "id": "head_ct",
+          "result": "未见颅内出血及明确急性大面积梗死灶",
+          "displayName": "头颅计算机断层扫描（头颅 CT）",
+          "timeCost": 25
+        },
+        {
+          "id": "mri",
+          "result": "DWI 未见急性弥散受限灶，提示左侧颈内动脉系统缺血风险",
+          "displayName": "磁共振成像（MRI）",
+          "timeCost": 30
+        },
+        {
+          "id": "ecg",
+          "result": "窦性心律，未见房颤",
+          "displayName": "心电图（ECG）",
+          "timeCost": 10
+        },
+        {
+          "id": "glu",
+          "result": "空腹血糖 7.8 mmol/L（排除低血糖假卒中）",
+          "displayName": "血糖（Glu）",
+          "timeCost": 5
+        },
+        {
+          "id": "lip",
+          "result": "LDL-C 3.9 mmol/L（偏高）",
+          "displayName": "血脂面板（血脂）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "tia",
+          "label": "短暂性脑缺血发作（高危 TIA）",
+          "correct": true,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "focal_seizure",
+          "label": "局灶性癫痫发作",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "hypogly_stroke",
+          "label": "低血糖脑病",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "migraine_aura",
+          "label": "先兆偏头痛",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "bell_palsy",
+          "label": "周围性面神经麻痹",
+          "correct": false,
+          "primaryDept": "neurology"
+        }
+      ],
+      "correctDiagnosisId": "tia",
+      "correctDrugIds": [
+        "aspirin",
+        "clopidogrel",
+        "atorvastatin"
+      ],
+      "decoyDrugIds": [
+        "rtpa_note",
+        "nifedipine"
+      ],
+      "correctDeviceIds": [
+        "monitor_multi"
+      ],
+      "handoffTip": "高危 TIA 是完全性脑梗死强预警：排出血后启动短期双抗+强化他汀，严密观察防进展为大面积卒中。",
+      "deteriorationStep": -12,
+      "deteriorationInterval": 45,
+      "baseCaseId": "neuro_tia_01",
+      "canBecomeCritical": true,
+      "chartType": "admission",
+      "formalChart": {
+        "demographics": "男，汉族，已婚；病史由本人及家属陈述",
+        "chiefComplaintFormal": "发作性右侧肢体无力伴言语含糊 3 天",
+        "presentIllness": "3 天内反复发作 3 次突发右上肢持物坠落伴构音不清，每次持续 15–20 分钟后完全缓解，无头痛抽搐及意识丧失。今晨再发后就诊，现神经系统症状已完全消失。",
+        "pastHistory": "高血压 10 年；2 型糖尿病 5 年",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "吸烟 30 年，每日 20 支",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "否认明确遗传病史",
+        "physicalExam": "T 36.6℃ P 78 次/分 R 17 次/分 BP 148/86 mmHg。神清语利，双侧瞳孔等大等圆，四肢肌力 5 级，巴氏征阴性。",
+        "specialtyExam": "神经内科：发作间期无残余局灶体征，ABCD2 评分属卒中极高危",
+        "auxExamsOnArrival": "头颅 CT 排出血，MRI-DWI 阴性，ECG 窦律，LDL-C 升高",
+        "preArrivalImpression": "短暂性脑缺血发作（前循环，高危）",
+        "arrivalPlanNote": "收治神经内科病房监测；启动阿司匹林联合氯吡格雷短期双抗及阿托伐他汀稳斑，完善颈动脉及脑血管评估，非溶栓指征【审】",
+        "recordSignedBy": "神经内科医师（系统）",
+        "sourceNote": "改编自《中国缺血性脑卒中和短暂性脑缺血发作二级预防指南》公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国缺血性脑卒中和短暂性脑缺血发作二级预防指南》公开教学病例，已去标识"
+    },
+    {
+      "id": "neuro_bell_palsy_01",
+      "department": "neurology",
+      "title": "口角歪斜闭目不全",
+      "sex": "female",
+      "ageRange": [
+        24,
+        45
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "周围性面瘫",
+      "initialComplexity": -24,
+      "initialFace": "F2",
+      "chiefComplaint": "「吹了空调睡醒，右眼闭不严，刷牙还漏水，嘴歪到左边了。」",
+      "medicalRecord": "受凉劳累后急性起病 2 天，右侧耳后轻痛，右侧不能皱眉、闭目不全、鼓腮漏气，四肢肌力正常、无言语不清。",
+      "patientStatement": "「右半边脸像僵住了一样，喝水顺着嘴角往下流，可胳膊腿都有劲。」",
+      "physicalExam": "T 36.6℃ P 74 次/分 R 16 次/分 BP 116/72 mmHg。右侧额纹消失，右眼闭目不全（Bell 征阳性），示齿口角偏左，四肢肌力 5 级，病理征阴性，外耳道无疱疹。",
+      "faceProgression": [
+        "F2",
+        "F1",
+        "F3"
+      ],
+      "complexityProgression": [
+        -24,
+        -14,
+        -32
+      ],
+      "labelProgression": [
+        "周围性面瘫",
+        "特发性面神经麻痹",
+        "面瘫迁延"
+      ],
+      "exams": [
+        {
+          "id": "head_ct",
+          "result": "颅内未见急性出血或梗死灶（排除中枢性卒中）",
+          "displayName": "头颅计算机断层扫描（头颅 CT）",
+          "timeCost": 25
+        },
+        {
+          "id": "glu",
+          "result": "血糖正常（使用激素前基线评估）",
+          "displayName": "血糖（Glu）",
+          "timeCost": 5
+        },
+        {
+          "id": "cbc",
+          "result": "白细胞及分类大致正常",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "bell_palsy",
+          "label": "周围性面神经麻痹（Bell 麻痹）",
+          "correct": true,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "central_stroke",
+          "label": "急性脑梗死（中枢性面瘫）",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "gbs",
+          "label": "吉兰-巴雷综合征",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "ramsay_hunt",
+          "label": "亨特综合征（耳带状疱疹）",
+          "correct": false,
+          "primaryDept": "ent"
+        },
+        {
+          "id": "trigeminal_n",
+          "label": "三叉神经痛",
+          "correct": false,
+          "primaryDept": "neurosurgery"
+        }
+      ],
+      "correctDiagnosisId": "bell_palsy",
+      "correctDrugIds": [
+        "pred_tab",
+        "mecobalamin"
+      ],
+      "decoyDrugIds": [
+        "rtpa_note",
+        "mannitol_iv"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "不能皱眉+闭目不全提示周围性面瘫（区别于中枢性）；急性期 72h 内尽早短程口服激素+营养神经并保护角膜。",
+      "deteriorationStep": -6,
+      "deteriorationInterval": 60,
+      "baseCaseId": "neuro_bell_palsy_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "右侧面部僵硬、口角歪斜伴闭目不全 2 天",
+        "presentIllness": "2 天前受凉后晨起发现右眼闭合不全、刷牙漏水，病前曾有右耳后轻痛。无头痛、肢体无力、吞咽呛咳及听力下降。",
+        "pastHistory": "体健，否认高血压、糖尿病史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "发病前熬夜劳累、空调冷风直吹",
+        "maritalObstetricHistory": "已婚",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.6℃ P 74 次/分 BP 116/72 mmHg。右侧额纹消失、不能皱眉，Bell 征（+），右侧鼻唇沟变浅，鼓腮漏气；外耳道未见疱疹；四肢肌力 5 级，病理征（-）。",
+        "specialtyExam": "神经内科：典型下运动神经元性（周围性）面神经麻痹表现",
+        "auxExamsOnArrival": "头颅 CT 未见卒中病灶；血糖、血常规正常",
+        "preArrivalImpression": "特发性面神经麻痹（Bell 麻痹）",
+        "arrivalPlanNote": "急性期予醋酸泼尼松短程口服抗炎消肿，联合甲钴胺营养神经，嘱眼膏保护角膜防暴露性角膜炎【审】",
+        "recordSignedBy": "神经内科门诊医师（系统）",
+        "sourceNote": "改编自《中国特发性面神经麻痹诊治指南》经典临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国特发性面神经麻痹诊治指南》经典临床教学病例，已去标识"
     }
   ],
   "neurosurgery": [
@@ -3003,6 +3768,249 @@ window.CASES_DATA = {
         "sourceNote": "无可靠公开 URL；教学虚构病例。"
       },
       "sourceNote": "无可靠公开 URL；教学虚构病例。"
+    },
+    {
+      "id": "nsurg_prolactinoma_01",
+      "department": "neurosurgery",
+      "title": "闭经溢乳伴视野缺损",
+      "sex": "female",
+      "ageRange": [
+        25,
+        38
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "鞍区占位待查",
+      "initialComplexity": -30,
+      "initialFace": "F2",
+      "chiefComplaint": "「停经一年还莫名泌乳，最近两边余光看东西总像挡了帘子。」",
+      "medicalRecord": "育龄女性，非哺乳期闭经溢乳 1 年，近 3 月双颞侧视物缺损伴轻度额部隐痛；外院泌乳素显著升高 >200 ng/mL。",
+      "patientStatement": "「没怀孕却停经还有乳汁，走路老蹭到门框，听说脑子里长了垂体瘤。」",
+      "physicalExam": "T 36.5℃ P 72 次/分 R 16 次/分 BP 114/70 mmHg。神清，双侧乳房挤压见少许乳汁样液，视野粗测示双颞侧偏盲，余神经系统无明显异常。",
+      "faceProgression": [
+        "F2",
+        "F1",
+        "F4"
+      ],
+      "complexityProgression": [
+        -30,
+        -18,
+        -44
+      ],
+      "labelProgression": [
+        "鞍区占位待查",
+        "垂体泌乳素瘤",
+        "视交叉受压加重"
+      ],
+      "exams": [
+        {
+          "id": "mri",
+          "result": "鞍区 1.5 cm 实性腺瘤向上轻度压迫视交叉，无卒中出血",
+          "displayName": "磁共振成像（MRI）",
+          "timeCost": 30
+        },
+        {
+          "id": "hcg",
+          "result": "尿/血 HCG 阴性（排除妊娠）",
+          "displayName": "人绒毛膜促性腺激素（HCG）",
+          "timeCost": 10
+        },
+        {
+          "id": "tsh",
+          "result": "TSH 轻度偏低/正常低限（排除原发甲减致高 PRL）",
+          "displayName": "促甲状腺激素（TSH）",
+          "timeCost": 20
+        },
+        {
+          "id": "ft4",
+          "result": "FT4 正常低限",
+          "displayName": "游离甲状腺素（FT4）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "prolactinoma",
+          "label": "垂体泌乳素瘤（高泌乳素血症）",
+          "correct": true,
+          "primaryDept": "neurosurgery"
+        },
+        {
+          "id": "hypothyroid_prl",
+          "label": "原发性甲状腺功能减退症",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "icp_tumor",
+          "label": "急性颅内压增高（垂体卒中）",
+          "correct": false,
+          "primaryDept": "neurosurgery"
+        },
+        {
+          "id": "migraine_vis",
+          "label": "视觉先兆偏头痛",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "drug_prl",
+          "label": "药物性高泌乳素血症",
+          "correct": false,
+          "primaryDept": "psychiatry"
+        }
+      ],
+      "correctDiagnosisId": "prolactinoma",
+      "correctDrugIds": [
+        "cabergoline"
+      ],
+      "decoyDrugIds": [
+        "metoclopramide",
+        "haloperidol"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "垂体泌乳素瘤不同于多数鞍区肿瘤，首选多巴胺受体激动剂（如卡麦角林）药物缩瘤，禁用多巴胺拮抗剂（如胃复安、氟哌啶醇）。",
+      "deteriorationStep": -7,
+      "deteriorationInterval": 60,
+      "baseCaseId": "nsurg_prolactinoma_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "闭经、溢乳 1 年，双颞侧视野缺损 3 月",
+        "presentIllness": "1 年前无明显诱因闭经并出现双侧乳头自发性溢乳，未服用胃动力药或抗精神病药。近 3 月自觉双侧外周视野变窄伴偶发额部隐痛，外院测血清 PRL >200 ng/mL。",
+        "pastHistory": "否认抗精神病药或胃复安长期服用史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "无烟酒嗜好",
+        "maritalObstetricHistory": "已婚未育；既往月经规律，近 1 年闭经",
+        "familyHistory": "否认垂体瘤家族史",
+        "physicalExam": "T 36.5℃ P 72 次/分 BP 114/70 mmHg。神清，双乳挤压见乳白色分泌物，粗测双颞侧偏盲。",
+        "specialtyExam": "神经外科：典型视交叉受压体征，无剧烈头痛呕吐及眼睑下垂（无垂体卒中征象）",
+        "auxExamsOnArrival": "鞍区增强 MRI 示垂体腺瘤压迫视交叉；HCG 阴性；PRL >200 ng/mL",
+        "preArrivalImpression": "垂体泌乳素瘤伴高泌乳素血症",
+        "arrivalPlanNote": "首选多巴胺受体激动剂卡麦角林规范缩瘤降 PRL，严密随访视野与 MRI，若药物不耐受或视力急剧恶化再评估经鼻蝶手术【审】",
+        "recordSignedBy": "神经外科门诊医师（系统）",
+        "sourceNote": "改编自《中国垂体催乳素腺瘤诊治共识》神经外科公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国垂体催乳素腺瘤诊治共识》神经外科公开教学病例，已去标识"
+    },
+    {
+      "id": "nsurg_tn_01",
+      "department": "neurosurgery",
+      "title": "面部电击样剧痛",
+      "sex": "male",
+      "ageRange": [
+        55,
+        72
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "单侧面部剧痛",
+      "initialComplexity": -26,
+      "initialFace": "F3",
+      "chiefComplaint": "「右脸一碰鼻翼就像过电、刀割一样剧痛，洗脸刷牙都不敢。」",
+      "medicalRecord": "右侧鼻翼及上唇区阵发性电击样剧痛 3 年，加重 1 周；持续数秒突发突止，有明确扳机点，间歇期完全正常，面部感觉正常。",
+      "patientStatement": "「疼起来像闪电劈在右脸上，十几秒就过去了，拔了两颗牙根本不管用。」",
+      "physicalExam": "T 36.5℃ P 76 次/分 R 17 次/分 BP 134/80 mmHg。痛苦面容，右侧鼻翼旁见触痛扳机点；三叉神经分布区痛温触觉正常，角膜反射正常，咀嚼肌力正常。",
+      "faceProgression": [
+        "F3",
+        "F1",
+        "F4"
+      ],
+      "complexityProgression": [
+        -26,
+        -16,
+        -36
+      ],
+      "labelProgression": [
+        "单侧面部剧痛",
+        "原发性三叉神经痛",
+        "疼痛频繁发作"
+      ],
+      "exams": [
+        {
+          "id": "mri",
+          "result": "3D-TOF/CISS 提示右侧三叉神经 REZ 区见小脑上动脉血管袢压迫，未见肿瘤占位",
+          "displayName": "磁共振成像（MRI）",
+          "timeCost": 30
+        },
+        {
+          "id": "cbc",
+          "result": "血常规正常（卡马西平用药前基线）",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "hepatic",
+          "result": "肝功能正常（抗惊厥药用药前基线）",
+          "displayName": "肝功能（肝功）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "trigeminal_neuralgia",
+          "label": "原发性三叉神经痛（右侧）",
+          "correct": true,
+          "primaryDept": "neurosurgery"
+        },
+        {
+          "id": "dental_pain",
+          "label": "急性牙髓炎",
+          "correct": false,
+          "primaryDept": "ent"
+        },
+        {
+          "id": "herpes_face",
+          "label": "面部带状疱疹神经痛",
+          "correct": false,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "migraine_face",
+          "label": "偏头痛",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "cpa_tumor",
+          "label": "桥小脑角占位（继发三叉神经痛）",
+          "correct": false,
+          "primaryDept": "neurosurgery"
+        }
+      ],
+      "correctDiagnosisId": "trigeminal_neuralgia",
+      "correctDrugIds": [
+        "carbamazepine",
+        "gabapentin"
+      ],
+      "decoyDrugIds": [
+        "ibuprofen",
+        "morphine_inj"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "典型扳机点+电击样剧痛且无感觉减退提示原发三叉神经痛；一线选卡马西平/加巴喷丁，药物难治再评估微血管减压术。",
+      "deteriorationStep": -6,
+      "deteriorationInterval": 60,
+      "baseCaseId": "nsurg_tn_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "右侧面部阵发性电击样剧痛 3 年，加重 1 周",
+        "presentIllness": "3 年前起无诱因出现右侧鼻翼及上唇旁突发刀割电击样剧痛，每次持续数秒至数十秒，说话、洗脸、刷牙均可诱发，间歇期完全正常。外院误按牙痛拔牙无效，近 1 周发作加密。",
+        "pastHistory": "高血压 4 年，控制可",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.5℃ P 76 次/分 BP 134/80 mmHg。右侧鼻翼旁见扳机点，面部痛温触觉对称正常，角膜反射灵敏，无听力减退。",
+        "specialtyExam": "神经外科：三叉神经 V2/V3 支典型神经痛，无阳性颅神经缺损体征",
+        "auxExamsOnArrival": "头颅 MRI 示小脑上动脉压迫三叉神经根入桥处，排除 CPA 占位；血常规及肝功正常",
+        "preArrivalImpression": "原发性三叉神经痛（右侧）",
+        "arrivalPlanNote": "一线予卡马西平联合加巴喷丁滴定镇痛并监测血象肝功，普通 NSAIDs 及阿片无效；若药物耐药择期评估微血管减压术（MVD）【审】",
+        "recordSignedBy": "神经外科门诊医师（系统）",
+        "sourceNote": "改编自《中国三叉神经痛诊疗专家共识》神经外科公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国三叉神经痛诊疗专家共识》神经外科公开教学病例，已去标识"
     }
   ],
   "endocrinology": [
@@ -3785,6 +4793,265 @@ window.CASES_DATA = {
         "sourceNote": "改编自公开标准化病人「内分泌系统病例标准化病人——糖尿病」（重庆医科大学），已去标识"
       },
       "sourceNote": "改编自公开标准化病人「内分泌系统病例标准化病人——糖尿病」（重庆医科大学），已去标识"
+    },
+    {
+      "id": "endo_hypoglycemia_01",
+      "department": "endocrinology",
+      "title": "大汗心悸意识模糊",
+      "sex": "male",
+      "ageRange": [
+        58,
+        76
+      ],
+      "critical": true,
+      "needsAdmission": true,
+      "initialLabel": "低血糖危象",
+      "initialComplexity": -92,
+      "initialFace": "F7",
+      "chiefComplaint": "「早上打了胰岛素没吃早饭，现在浑身冷汗、喊不醒了。」",
+      "medicalRecord": "2 型糖尿病长期使用胰岛素及磺脲类，今晨空腹注射胰岛素后未进餐，1 小时后大汗、手抖、迅速陷入嗜睡昏迷。",
+      "patientStatement": "「（家属代诉）浑身湿透、直哆嗦，说话含糊，几分钟就叫不答应了。」",
+      "physicalExam": "T 36.1℃ P 112 次/分 R 20 次/分 BP 138/82 mmHg。浅昏迷，大汗淋漓，皮肤湿冷，瞳孔等大等圆，无局灶偏瘫，病理征阴性。",
+      "faceProgression": [
+        "F7",
+        "F5",
+        "F1"
+      ],
+      "complexityProgression": [
+        -92,
+        -62,
+        -20
+      ],
+      "labelProgression": [
+        "低血糖危象",
+        "血糖回升中",
+        "神志转清"
+      ],
+      "exams": [
+        {
+          "id": "glu",
+          "result": "指尖及静脉血糖 1.9 mmol/L（重度低血糖危急值）",
+          "displayName": "血糖（Glu）",
+          "timeCost": 5
+        },
+        {
+          "id": "cmp",
+          "result": "血钾 3.7 mmol/L，血钠 139 mmol/L",
+          "displayName": "电解质面板（电解质）",
+          "timeCost": 20
+        },
+        {
+          "id": "head_ct",
+          "result": "未见颅内出血（排除脑卒中）",
+          "displayName": "头颅计算机断层扫描（头颅 CT）",
+          "timeCost": 25
+        },
+        {
+          "id": "ecg",
+          "result": "窦性心动过速，112 次/分",
+          "displayName": "心电图（ECG）",
+          "timeCost": 10
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "severe_hypoglycemia",
+          "label": "重度低血糖昏迷",
+          "correct": true,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "dka_coma",
+          "label": "糖尿病酮症酸中毒昏迷",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "acute_stroke",
+          "label": "急性脑出血",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "sepsis_shock",
+          "label": "脓毒性休克",
+          "correct": false,
+          "primaryDept": "general_internal"
+        },
+        {
+          "id": "acs_syncope",
+          "label": "急性心肌梗死",
+          "correct": false,
+          "primaryDept": "cardiology"
+        }
+      ],
+      "correctDiagnosisId": "severe_hypoglycemia",
+      "correctDrugIds": [
+        "gs10_iv",
+        "glucagon_iv"
+      ],
+      "decoyDrugIds": [
+        "insulin_r",
+        "glimepiride"
+      ],
+      "correctDeviceIds": [
+        "glucometer",
+        "monitor_multi"
+      ],
+      "handoffTip": "意识障碍患者先测指尖血糖！重度低血糖立即静推/静滴葡萄糖及胰高血糖素，严禁误用胰岛素，警惕磺脲类致复发性低血糖。",
+      "deteriorationStep": -12,
+      "deteriorationInterval": 30,
+      "baseCaseId": "endo_hypoglycemia_01",
+      "canBecomeCritical": false,
+      "chartType": "admission",
+      "formalChart": {
+        "demographics": "男，汉族，已婚；病史由家属代诉",
+        "chiefComplaintFormal": "突发大汗、意识障碍 1 小时",
+        "presentIllness": "患者有 2 型糖尿病 10 年，今晨常规注射胰岛素并口服格列美脲后因赶时间未进早餐，约 1 小时后大汗淋漓、心慌手抖，随即呼之不应急送来诊。",
+        "pastHistory": "2 型糖尿病 10 年；高血压 6 年",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.1℃ P 112 次/分 R 20 次/分 BP 138/82 mmHg。浅昏迷，皮肤湿冷大汗，无颈强及偏瘫。",
+        "specialtyExam": "内分泌：典型 Whipple 三联征，急查指尖血糖 1.9 mmol/L",
+        "auxExamsOnArrival": "指尖血糖 1.9 mmol/L；头颅 CT 排出血；ECG 窦速",
+        "preArrivalImpression": "重度低血糖昏迷（药物相关）",
+        "arrivalPlanNote": "立即建立静脉通路予高渗/10% 葡萄糖静注并联合胰高血糖素抢救，每 15–30 分钟复测指尖血糖，收治留观警惕磺脲类再发低血糖【审】",
+        "recordSignedBy": "内分泌急诊医师（系统）",
+        "sourceNote": "改编自《中国2型糖尿病防治指南》低血糖急症公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国2型糖尿病防治指南》低血糖急症公开教学病例，已去标识"
+    },
+    {
+      "id": "endo_cdi_01",
+      "department": "endocrinology",
+      "title": "极度烦渴多尿低比重尿",
+      "sex": "female",
+      "ageRange": [
+        26,
+        44
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "多饮多尿待查",
+      "initialComplexity": -30,
+      "initialFace": "F2",
+      "chiefComplaint": "「每天喝五六升冰水还是渴得受不了，半夜得起夜七八次，查血糖又正常。」",
+      "medicalRecord": "多饮多尿 3 个月，日尿量 5–6 L，喜冷饮，多次查血糖正常；尿比重持续 1.002，血钠偏高。",
+      "patientStatement": "「水杯一秒都离不了手，尿像白开水一样清，整夜睡不好觉。」",
+      "physicalExam": "T 36.5℃ P 82 次/分 R 17 次/分 BP 112/70 mmHg。口唇稍干，皮肤弹性略差，甲状腺不大，心肺腹及神经系统查体无异常。",
+      "faceProgression": [
+        "F2",
+        "F1",
+        "F3"
+      ],
+      "complexityProgression": [
+        -30,
+        -18,
+        -42
+      ],
+      "labelProgression": [
+        "多饮多尿待查",
+        "中枢性尿崩症",
+        "高钠脱水加重"
+      ],
+      "exams": [
+        {
+          "id": "ua",
+          "result": "尿比重 1.002（极低张尿），尿糖阴性，尿蛋白阴性",
+          "displayName": "尿常规（UA）",
+          "timeCost": 15
+        },
+        {
+          "id": "glu",
+          "result": "空腹血糖 5.0 mmol/L（排除糖尿病）",
+          "displayName": "血糖（Glu）",
+          "timeCost": 5
+        },
+        {
+          "id": "cmp",
+          "result": "血钠 147 mmol/L（轻度高钠血症），血钾正常",
+          "displayName": "电解质面板（电解质）",
+          "timeCost": 20
+        },
+        {
+          "id": "plasma_osmo",
+          "result": "血浆渗透压 304 mOsm/kg（升高），伴低渗尿",
+          "displayName": "血浆渗透压（渗透压）",
+          "timeCost": 25
+        },
+        {
+          "id": "mri",
+          "result": "垂体后叶正常高信号消失，提示中枢性 AVP 缺乏",
+          "displayName": "磁共振成像（MRI）",
+          "timeCost": 30
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "central_di",
+          "label": "中枢性尿崩症",
+          "correct": true,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "dm_polyuria",
+          "label": "2 型糖尿病",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "psychogenic_polydipsia",
+          "label": "精神性烦渴",
+          "correct": false,
+          "primaryDept": "psychiatry"
+        },
+        {
+          "id": "hypercalcemia_di",
+          "label": "高钙血症肾性多尿",
+          "correct": false,
+          "primaryDept": "oncology"
+        },
+        {
+          "id": "uti_freq",
+          "label": "急性下尿路感染",
+          "correct": false,
+          "primaryDept": "general_internal"
+        }
+      ],
+      "correctDiagnosisId": "central_di",
+      "correctDrugIds": [
+        "desmopressin"
+      ],
+      "decoyDrugIds": [
+        "furosemide_tab",
+        "hydrochlorothiazide"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "高血浆渗透压+低比重尿+血糖正常提示尿崩症，垂体 MRI 助定因；中枢性尿崩症首选去氨加压素（弥凝），随访血钠防水中毒。",
+      "deteriorationStep": -7,
+      "deteriorationInterval": 55,
+      "baseCaseId": "endo_cdi_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "烦渴、多饮、多尿 3 个月",
+        "presentIllness": "3 个月前无明显诱因出现极度口渴喜冷饮，每日饮水及排尿量达 5–6 L，夜尿 7–8 次，尿色清淡如水。外院多次测空腹及餐后血糖均正常。",
+        "pastHistory": "否认糖尿病及肾脏病史；否认锂盐服药史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "无烟酒嗜好",
+        "maritalObstetricHistory": "已婚；月经基本规律",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.5℃ P 82 次/分 BP 112/70 mmHg。口唇稍干，心肺腹无阳性体征，视野粗测正常。",
+        "specialtyExam": "内分泌：低张性多尿，禁水-加压素试验提示加压素反应良好",
+        "auxExamsOnArrival": "尿比重 1.002，血糖 5.0 mmol/L，血钠 147 mmol/L，血浆渗透压 304 mOsm/kg，垂体 MRI 示后叶高信号消失",
+        "preArrivalImpression": "中枢性尿崩症",
+        "arrivalPlanNote": "予醋酸去氨加压素小剂量起始滴定，规律监测尿量及血钠防低钠水中毒，禁盲目利尿【审】",
+        "recordSignedBy": "内分泌科门诊医师（系统）",
+        "sourceNote": "改编自《中枢性尿崩症诊疗专家共识》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中枢性尿崩症诊疗专家共识》公开临床教学病例，已去标识"
     }
   ],
   "gastroenterology": [
@@ -4445,6 +5712,257 @@ window.CASES_DATA = {
         "sourceNote": "教学改编，非公开原始病例"
       },
       "sourceNote": "教学改编，非公开原始病例"
+    },
+    {
+      "id": "gi_ibd_01",
+      "department": "gastroenterology",
+      "title": "青年慢性腹泻黏液脓血便",
+      "sex": "female",
+      "ageRange": [
+        22,
+        38
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "慢性黏液脓血便",
+      "initialComplexity": -34,
+      "initialFace": "F3",
+      "chiefComplaint": "「反复左下腹隐痛伴黏液脓血便三个多月了，吃消炎药老不好，还瘦了十斤。」",
+      "medicalRecord": "青年女性，持续黏液脓血便 3 月（每日 5–6 次），伴里急后重、低热及体重下降 5 kg；肠镜示直乙结肠弥漫充血水肿、血管纹理消失及多发浅溃疡，粪培养排感染。",
+      "patientStatement": "「每天跑五六趟厕所，大便总带黏液和血丝，抗生素吃了两轮还是反复。」",
+      "physicalExam": "T 37.5℃ P 88 次/分 R 17 次/分 BP 112/70 mmHg。轻度贫血貌，腹平软，左下腹轻压痛，无反跳痛及肌紧张，肠鸣音稍活跃。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -34,
+        -22,
+        -46
+      ],
+      "labelProgression": [
+        "慢性黏液脓血便",
+        "溃疡性结肠炎",
+        "炎症活动加重"
+      ],
+      "exams": [
+        {
+          "id": "colonoscopy",
+          "result": "直肠至乙状结肠黏膜弥漫充血水肿、颗粒感伴多发浅表溃疡及脓性渗出",
+          "displayName": "结肠镜检查（肠镜）",
+          "timeCost": 40
+        },
+        {
+          "id": "cbc",
+          "result": "Hb 102 g/L（慢性失血轻度贫血），WBC 9.8×10⁹/L",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "crp",
+          "result": "CRP 46 mg/L（明显升高，提示活动期炎症）",
+          "displayName": "C反应蛋白（CRP）",
+          "timeCost": 15
+        },
+        {
+          "id": "gas_stool",
+          "result": "粪便隐血强阳性（+++），病原培养阴性",
+          "displayName": "粪便隐血试验（FOBT）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "ulcerative_colitis",
+          "label": "溃疡性结肠炎（炎症性肠病活动期）",
+          "correct": true,
+          "primaryDept": "gastroenterology"
+        },
+        {
+          "id": "acute_ge_ibd",
+          "label": "急性细菌性胃肠炎",
+          "correct": false,
+          "primaryDept": "gastroenterology"
+        },
+        {
+          "id": "colorectal_ca_ibd",
+          "label": "结直肠恶性肿瘤",
+          "correct": false,
+          "primaryDept": "oncology"
+        },
+        {
+          "id": "appendicitis_ibd",
+          "label": "急性阑尾炎",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "gerd_ibd",
+          "label": "胃食管反流病",
+          "correct": false,
+          "primaryDept": "gastroenterology"
+        }
+      ],
+      "correctDiagnosisId": "ulcerative_colitis",
+      "correctDrugIds": [
+        "pred_tab",
+        "azathioprine"
+      ],
+      "decoyDrugIds": [
+        "loperamide",
+        "ibuprofen"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "青年慢性黏液脓血便+结肠镜弥漫浅溃疡且排感染为典型溃疡性结肠炎；中重度活动期予糖皮质激素诱导缓解+硫唑嘌呤维持，禁用洛哌丁胺防中毒性巨结肠及 NSAIDs 诱发复发。",
+      "deteriorationStep": -8,
+      "deteriorationInterval": 55,
+      "baseCaseId": "gi_ibd_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "反复黏液脓血便伴左下腹痛、消瘦 3 月余",
+        "presentIllness": "3 月余来反复解黏液脓血便每日 5–6 次，伴左下腹阵发性隐痛、便后略缓及午后低热，体重下降 5 kg。多次粪病原学检查阴性，外院口服抗菌药无效，结肠镜活检示隐窝脓肿及杯状细胞减少。",
+        "pastHistory": "否认肺结核及肠结核病史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "未婚",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 37.5℃ P 88 次/分 BP 112/70 mmHg。轻度贫血貌，左下腹轻压痛，无反跳痛肌紧张。",
+        "specialtyExam": "消化内科：典型活动期溃疡性结肠炎临床与内镜病理特征",
+        "auxExamsOnArrival": "结肠镜示直乙结肠连续弥漫浅溃疡；CRP 46 mg/L，Hb 102 g/L，粪培养阴性",
+        "preArrivalImpression": "溃疡性结肠炎（中度活动期）",
+        "arrivalPlanNote": "予醋酸泼尼松诱导缓解并评估硫唑嘌呤免疫维持，忌用洛哌丁胺（防中毒性巨结肠）及 NSAIDs，建立 IBD 门诊长期随访【审】",
+        "recordSignedBy": "消化内科门诊医师（系统）",
+        "sourceNote": "改编自中华医学会《炎症性肠病诊断与治疗的共识意见》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自中华医学会《炎症性肠病诊断与治疗的共识意见》公开临床教学病例，已去标识"
+    },
+    {
+      "id": "gi_age_01",
+      "department": "gastroenterology",
+      "title": "不洁饮食后呕吐腹泻",
+      "sex": "female",
+      "ageRange": [
+        20,
+        42
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "急性腹痛腹泻",
+      "initialComplexity": -30,
+      "initialFace": "F3",
+      "chiefComplaint": "「昨晚吃了路边海鲜，半夜又吐又拉黏液便十来次，肚子一阵阵绞痛还发烧。」",
+      "medicalRecord": "不洁饮食后急性起病 12 小时，脐周阵发性绞痛、发热 38.4℃、黏液水样泻 10 余次，伴口干乏力，血压尚稳。",
+      "patientStatement": "「跑厕所跑得腿软，嘴唇干得起皮，拉出来的还带黏液。」",
+      "physicalExam": "T 38.4℃ P 96 次/分 R 19 次/分 BP 106/68 mmHg。口唇略干，脐周轻压痛，无反跳痛及板状腹，肠鸣音活跃 7 次/分。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -30,
+        -18,
+        -44
+      ],
+      "labelProgression": [
+        "急性腹痛腹泻",
+        "急性细菌性胃肠炎",
+        "脱水电解质紊乱"
+      ],
+      "exams": [
+        {
+          "id": "cbc",
+          "result": "WBC 13.8×10⁹/L，中性粒细胞 84%（提示细菌感染）",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "cmp",
+          "result": "血钾 3.4 mmol/L，轻度血液浓缩",
+          "displayName": "电解质面板（电解质）",
+          "timeCost": 20
+        },
+        {
+          "id": "crp",
+          "result": "CRP 42 mg/L（升高）",
+          "displayName": "C反应蛋白（CRP）",
+          "timeCost": 15
+        },
+        {
+          "id": "gas_stool",
+          "result": "粪隐血弱阳性，镜检见较多白细胞",
+          "displayName": "粪便隐血试验（FOBT）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "acute_gastroenteritis",
+          "label": "急性细菌性胃肠炎",
+          "correct": true,
+          "primaryDept": "gastroenterology"
+        },
+        {
+          "id": "appendicitis_ge",
+          "label": "急性阑尾炎",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "ibd_flare",
+          "label": "炎症性肠病（克罗恩病）",
+          "correct": false,
+          "primaryDept": "gastroenterology"
+        },
+        {
+          "id": "bowel_obstruction",
+          "label": "急性机械性肠梗阻",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "dka_abd",
+          "label": "糖尿病酮症酸中毒",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        }
+      ],
+      "correctDiagnosisId": "acute_gastroenteritis",
+      "correctDrugIds": [
+        "smectite",
+        "levofloxacin",
+        "ns_iv"
+      ],
+      "decoyDrugIds": [
+        "loperamide",
+        "pred_tab"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "发热+黏液脓血便+高白细胞支持细菌性胃肠炎：补液+蒙脱石散+敏感抗菌药，禁用洛哌丁胺强行止泻以免毒素滞留。",
+      "deteriorationStep": -8,
+      "deteriorationInterval": 50,
+      "baseCaseId": "gi_age_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "不洁饮食后发热、腹痛、呕吐伴腹泻 12 小时",
+        "presentIllness": "12 小时前聚餐进食生冷海鲜后突发脐周阵发性绞痛、恶心呕吐 3 次及黏液水样泻 10 余次，伴畏寒发热最高 38.4℃、口渴乏力，无右下腹固定压痛。",
+        "pastHistory": "体健，否认慢性腹泻及 IBD 史",
+        "allergyHistory": "否认喹诺酮类等药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "未婚；末次月经正常",
+        "familyHistory": "同行 1 人亦有类似症状",
+        "physicalExam": "T 38.4℃ P 96 次/分 BP 106/68 mmHg。口干，脐周轻压痛，无麦氏点压痛及反跳痛，肠鸣音活跃。",
+        "specialtyExam": "消化内科：轻中度脱水，无腹膜炎体征",
+        "auxExamsOnArrival": "WBC 13.8×10⁹/L，N 84%，CRP 42 mg/L，粪常规见白细胞，血钾 3.4 mmol/L",
+        "preArrivalImpression": "急性细菌性胃肠炎伴轻度脱水",
+        "arrivalPlanNote": "静脉补液纠正脱水、蒙脱石散保护肠黏膜，并予左氧氟沙星抗感染，禁盲目用洛哌丁胺止泻【审】",
+        "recordSignedBy": "消化内科门诊医师（系统）",
+        "sourceNote": "改编自《成人急性感染性腹泻诊疗专家共识》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《成人急性感染性腹泻诊疗专家共识》公开临床教学病例，已去标识"
     }
   ],
   "oncology": [
@@ -5097,6 +6615,255 @@ window.CASES_DATA = {
         "sourceNote": "无可靠公开 URL；教学虚构病例。"
       },
       "sourceNote": "无可靠公开 URL；教学虚构病例。"
+    },
+    {
+      "id": "onc_cinv_01",
+      "department": "oncology",
+      "title": "化疗后剧烈恶心呕吐",
+      "sex": "female",
+      "ageRange": [
+        45,
+        65
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "化疗后呕吐",
+      "initialComplexity": -32,
+      "initialFace": "F3",
+      "chiefComplaint": "「昨天刚做完顺铂方案化疗，一晚上吐了七八回，连水都咽不下去。」",
+      "medicalRecord": "肺腺癌术后行含顺铂高致吐化疗第 2 天，剧烈恶心呕吐胃内容物 8 次，无腹痛停止排气排便，无发热。",
+      "patientStatement": "「胃里翻江倒海，闻到一点饭味就干呕，实在撑不住了。」",
+      "physicalExam": "T 36.6℃ P 88 次/分 R 18 次/分 BP 112/72 mmHg。神清，精神倦怠，口唇稍干，腹平软无压痛及肠型，肠鸣音正常。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -32,
+        -20,
+        -44
+      ],
+      "labelProgression": [
+        "化疗后呕吐",
+        "CINV 缓解中",
+        "呕吐致脱水"
+      ],
+      "exams": [
+        {
+          "id": "cmp",
+          "result": "血钾 3.5 mmol/L，血钠 136 mmol/L，暂未见严重电解质紊乱",
+          "displayName": "电解质面板（电解质）",
+          "timeCost": 20
+        },
+        {
+          "id": "cbc",
+          "result": "WBC 5.4×10⁹/L，未见粒缺",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "axr",
+          "result": "未见肠管扩张及气液平面（排除恶性肠梗阻）",
+          "displayName": "腹部 X 线摄影（腹平片）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "cinv",
+          "label": "化疗相关性恶心呕吐（CINV）",
+          "correct": true,
+          "primaryDept": "oncology"
+        },
+        {
+          "id": "mbo",
+          "label": "恶性肠梗阻",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "tls_vom",
+          "label": "肿瘤溶解综合征",
+          "correct": false,
+          "primaryDept": "oncology"
+        },
+        {
+          "id": "brain_met_icp",
+          "label": "脑转移致颅内压增高",
+          "correct": false,
+          "primaryDept": "neurosurgery"
+        },
+        {
+          "id": "acute_ge_onc",
+          "label": "急性细菌性胃肠炎",
+          "correct": false,
+          "primaryDept": "gastroenterology"
+        }
+      ],
+      "correctDiagnosisId": "cinv",
+      "correctDrugIds": [
+        "ondansetron",
+        "dexamethasone"
+      ],
+      "decoyDrugIds": [
+        "loperamide",
+        "ibuprofen"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "高致吐化疗方案后急性/延迟性 CINV 应规范联合 5-HT3 拮抗剂（昂丹司琼）与地塞米松止吐，并排除肠梗阻及脑转移。",
+      "deteriorationStep": -7,
+      "deteriorationInterval": 55,
+      "baseCaseId": "onc_cinv_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "含顺铂方案化疗后频繁恶心呕吐 18 小时",
+        "presentIllness": "患者肺腺癌术后第 1 周期辅助化疗（含顺铂），化疗结束后数小时起出现剧烈恶心、频繁呕吐胃内容物及胆汁 8 次，无法进食，无发热、无腹胀停止排气排便，无剧烈头痛。",
+        "pastHistory": "肺腺癌术后 1 月；否认胃溃疡及糖尿病史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.6℃ P 88 次/分 BP 112/72 mmHg。神清，口干，腹软无压痛，肠鸣音正常。",
+        "specialtyExam": "肿瘤科：高致吐化疗相关急性/延迟性呕吐，无肠梗阻及颅高压体征",
+        "auxExamsOnArrival": "腹平片排梗阻，电解质及血常规大致平稳",
+        "preArrivalImpression": "化疗相关性恶心呕吐（CINV）",
+        "arrivalPlanNote": "按 CSCO 止吐指南予静脉昂丹司琼联合地塞米松止吐，适当补液并评估后续周期三联预防方案【审】",
+        "recordSignedBy": "肿瘤科门诊医师（系统）",
+        "sourceNote": "改编自《CSCO 抗肿瘤治疗相关恶心呕吐预防和治疗指南》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《CSCO 抗肿瘤治疗相关恶心呕吐预防和治疗指南》公开临床教学病例，已去标识"
+    },
+    {
+      "id": "onc_mbo_01",
+      "department": "oncology",
+      "title": "晚期肠癌腹胀呕吐停止排气",
+      "sex": "male",
+      "ageRange": [
+        52,
+        70
+      ],
+      "critical": false,
+      "needsAdmission": true,
+      "initialLabel": "恶性肠梗阻",
+      "initialComplexity": -64,
+      "initialFace": "F5",
+      "chiefComplaint": "「结肠癌腹膜转移后这两天肚子越胀越大，一阵阵绞痛、频繁呕吐，也不排气了。」",
+      "medicalRecord": "晚期乙状结肠腺癌伴腹膜多发转移，近 2 天出现阵发性腹绞痛、腹胀膨隆、呕吐胃内容物及胆汁，停止排气排便，暂未见穿孔休克。",
+      "patientStatement": "「肚子鼓得难受，刚喝口水就全吐出来，止痛贴也压不住一阵阵绞痛。」",
+      "physicalExam": "T 36.6℃ P 98 次/分 R 20 次/分 BP 108/68 mmHg。腹部膨隆见肠型，左下腹压痛明显，无反跳痛及板状腹，肠鸣音亢进伴气过水声。",
+      "faceProgression": [
+        "F5",
+        "F3",
+        "F6"
+      ],
+      "complexityProgression": [
+        -64,
+        -44,
+        -84
+      ],
+      "labelProgression": [
+        "恶性肠梗阻",
+        "梗阻症状缓解",
+        "警惕穿孔绞窄"
+      ],
+      "exams": [
+        {
+          "id": "abd_ct",
+          "result": "乙状结肠肿块伴腹膜转移致近端结小肠扩张积液及多发气液平面（MBO）",
+          "displayName": "腹部计算机断层扫描（腹部 CT）",
+          "timeCost": 30
+        },
+        {
+          "id": "axr",
+          "result": "立位腹平片见多个扩张肠袢及宽大气液平面",
+          "displayName": "腹部 X 线摄影（腹平片）",
+          "timeCost": 15
+        },
+        {
+          "id": "cmp",
+          "result": "血钾 3.4 mmol/L，血氯略低，肾功轻度浓缩",
+          "displayName": "电解质面板（电解质）",
+          "timeCost": 20
+        },
+        {
+          "id": "cbc",
+          "result": "WBC 10.6×10⁹/L，Hb 104 g/L",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "mbo",
+          "label": "恶性肠梗阻（MBO）",
+          "correct": true,
+          "primaryDept": "oncology"
+        },
+        {
+          "id": "cinv_mbo",
+          "label": "单纯化疗相关性恶心呕吐",
+          "correct": false,
+          "primaryDept": "oncology"
+        },
+        {
+          "id": "tls_mbo",
+          "label": "肿瘤溶解综合征",
+          "correct": false,
+          "primaryDept": "oncology"
+        },
+        {
+          "id": "acute_ge_mbo",
+          "label": "急性胃肠炎",
+          "correct": false,
+          "primaryDept": "gastroenterology"
+        },
+        {
+          "id": "hypercalc_mbo",
+          "label": "高钙血症致便秘",
+          "correct": false,
+          "primaryDept": "oncology"
+        }
+      ],
+      "correctDiagnosisId": "mbo",
+      "correctDrugIds": [
+        "ns_iv",
+        "octreotide",
+        "dexamethasone"
+      ],
+      "decoyDrugIds": [
+        "metoclopramide",
+        "domperidone"
+      ],
+      "correctDeviceIds": [
+        "monitor_multi",
+        "infusion_pump"
+      ],
+      "handoffTip": "晚期肿瘤合并恶性肠梗阻首选保守姑息（禁食减压+补液+奥曲肽减少分泌+地塞米松消水肿），严禁胃复安/多潘立酮促动力以免穿孔，并请 MDT 评估支架/造口。",
+      "deteriorationStep": -10,
+      "deteriorationInterval": 45,
+      "baseCaseId": "onc_mbo_01",
+      "canBecomeCritical": true,
+      "chartType": "admission",
+      "formalChart": {
+        "demographics": "男，汉族，已婚；病史由本人及家属陈述",
+        "chiefComplaintFormal": "确诊乙状结肠癌伴转移，突发腹胀腹痛伴呕吐、停止排气排便 2 天",
+        "presentIllness": "半月前确诊乙状结肠腺癌伴腹膜及肝多发转移（IV 期），2 天前起出现渐进性腹胀、阵发性腹部绞痛、频繁呕吐胆汁样胃内容物，停止排气排便，无高热寒战。",
+        "pastHistory": "乙状结肠腺癌 IV 期；否认冠心病及糖尿病史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.6℃ P 98 次/分 R 20 次/分 BP 108/68 mmHg。腹膨隆见肠型，左下腹压痛，无肌紧张反跳痛，肠鸣音亢进。",
+        "specialtyExam": "肿瘤科：典型恶性机械性肠梗阻，暂未见肠穿孔及感染性休克",
+        "auxExamsOnArrival": "腹部 CT 及立位腹平片证实恶性肠梗阻；血钾 3.4 mmol/L",
+        "preArrivalImpression": "恶性肠梗阻（MBO，乙状结肠癌伴腹膜转移）",
+        "arrivalPlanNote": "收治病房暂缓化疗；禁食胃肠减压、输液泵补液，予奥曲肽减少肠液分泌联合地塞米松减轻肠壁瘤周水肿，禁用促胃肠动力药并启动 MDT 会诊评估【审】",
+        "recordSignedBy": "肿瘤科值班医师（系统）",
+        "sourceNote": "改编自《CSCO 恶性肠梗阻多学科诊疗共识》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《CSCO 恶性肠梗阻多学科诊疗共识》公开临床教学病例，已去标识"
     }
   ],
   "immunology": [
@@ -5773,6 +7540,254 @@ window.CASES_DATA = {
         "sourceNote": "改编自公开病例《男性狼疮性肾炎（人卫临床助手公开病例页）》，URL：https://ccdas.pmphai.com/appcase/toPcDetail?id=1782299727367241729&knowledgeLibPrefix=case&sessionId=。已去标识，虚构教学用途。"
       },
       "sourceNote": "改编自公开病例《男性狼疮性肾炎（人卫临床助手公开病例页）》，URL：https://ccdas.pmphai.com/appcase/toPcDetail?id=1782299727367241729&knowledgeLibPrefix=case&sessionId=。已去标识，虚构教学用途。"
+    },
+    {
+      "id": "imm_as_01",
+      "department": "immunology",
+      "title": "年轻男性夜间腰背痛晨僵",
+      "sex": "male",
+      "ageRange": [
+        20,
+        34
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "炎性下腰背痛",
+      "initialComplexity": -24,
+      "initialFace": "F2",
+      "chiefComplaint": "「腰骶部半夜老疼醒，早上僵硬一个多小时，活动开了反而轻松点。」",
+      "medicalRecord": "青年男性，反复下腰背及交替臀区痛 3 年，夜间痛及晨僵 >1 小时，活动后减轻、休息加重；HLA-B27 阳性，MRI 示双侧骶髂关节骨髓水肿。",
+      "patientStatement": "「贴膏药按腰肌劳损治了两年不管用，越躺着越僵得厉害。」",
+      "physicalExam": "T 36.6℃ P 74 次/分 R 16 次/分 BP 118/74 mmHg。双侧 4 字试验阳性，Schober 试验 3.5 cm（腰椎活动受限），枕墙距 4 cm。",
+      "faceProgression": [
+        "F2",
+        "F1",
+        "F3"
+      ],
+      "complexityProgression": [
+        -24,
+        -14,
+        -34
+      ],
+      "labelProgression": [
+        "炎性下腰背痛",
+        "强直性脊柱炎",
+        "脊柱炎活动"
+      ],
+      "exams": [
+        {
+          "id": "crp",
+          "result": "CRP 36 mg/L（炎症活动升高）",
+          "displayName": "C反应蛋白（CRP）",
+          "timeCost": 15
+        },
+        {
+          "id": "mri",
+          "result": "双侧骶髂关节面下明显骨髓水肿（活动性骶髂关节炎）",
+          "displayName": "磁共振成像（MRI）",
+          "timeCost": 30
+        },
+        {
+          "id": "cbc",
+          "result": "轻度正细胞性慢性病贫血，WBC 正常",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "renal",
+          "result": "肝肾功能正常（NSAIDs 用药前基线）",
+          "displayName": "肾功能（BUN/Cr）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "ankylosing_spondylitis",
+          "label": "强直性脊柱炎（中轴型脊柱关节炎）",
+          "correct": true,
+          "primaryDept": "immunology"
+        },
+        {
+          "id": "lumbar_disc",
+          "label": "腰椎间盘突出症",
+          "correct": false,
+          "primaryDept": "neurosurgery"
+        },
+        {
+          "id": "gout_back",
+          "label": "痛风性关节炎",
+          "correct": false,
+          "primaryDept": "immunology"
+        },
+        {
+          "id": "ra_spine",
+          "label": "类风湿关节炎",
+          "correct": false,
+          "primaryDept": "immunology"
+        },
+        {
+          "id": "pyelo_back",
+          "label": "慢性肾盂肾炎",
+          "correct": false,
+          "primaryDept": "nephrology"
+        }
+      ],
+      "correctDiagnosisId": "ankylosing_spondylitis",
+      "correctDrugIds": [
+        "celecoxib"
+      ],
+      "decoyDrugIds": [
+        "allopurinol",
+        "amoxicillin"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "40 岁前隐匿起病、夜间痛、晨僵>30 分钟且活动缓解属典型炎性背痛；一线规律使用 NSAIDs（如塞来昔布）并坚持功能锻炼。",
+      "deteriorationStep": -6,
+      "deteriorationInterval": 60,
+      "baseCaseId": "imm_as_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "反复下腰背痛伴晨僵 3 年，加重 3 月",
+        "presentIllness": "3 年前起无外伤诱因出现下腰部及臀部交替疼痛，后半夜痛醒明显，晨起僵硬超 1 小时，适度活动后缓解。外院查 HLA-B27 阳性，近 3 月双髋酸痛加重。",
+        "pastHistory": "1 年前曾患急性虹膜睫状体炎 1 次",
+        "allergyHistory": "否认磺胺及 NSAIDs 过敏",
+        "personalHistory": "偶吸烟，已建议戒烟",
+        "maritalObstetricHistory": "未婚",
+        "familyHistory": "叔父有强直性脊柱炎病史",
+        "physicalExam": "T 36.6℃ P 74 次/分 BP 118/74 mmHg。双侧 4 字试验（+），Schober 试验（+），枕墙距 4 cm。",
+        "specialtyExam": "风湿免疫：典型炎性背痛与中轴受限体征",
+        "auxExamsOnArrival": "HLA-B27（+），CRP 36 mg/L，骶髂关节 MRI 示双侧活动性骨髓水肿",
+        "preArrivalImpression": "强直性脊柱炎（活动期）",
+        "arrivalPlanNote": "一线规律予塞来昔布抗炎止痛，指导戒烟及规律脊柱伸展康复训练；若 2 种 NSAIDs 规范治疗无效评估生物制剂【审】",
+        "recordSignedBy": "风湿免疫科门诊医师（系统）",
+        "sourceNote": "改编自《强直性脊柱炎诊疗规范》及 ASAS 分类标准公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《强直性脊柱炎诊疗规范》及 ASAS 分类标准公开临床教学病例，已去标识"
+    },
+    {
+      "id": "imm_pss_01",
+      "department": "immunology",
+      "title": "口干眼干伴关节酸痛",
+      "sex": "female",
+      "ageRange": [
+        38,
+        56
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "口眼干燥待查",
+      "initialComplexity": -26,
+      "initialFace": "F2",
+      "chiefComplaint": "「这两年嘴干得咽干饭必须配水，眼睛磨得像进沙子，还总觉得关节酸、腮帮子肿。」",
+      "medicalRecord": "中年女性，口干、眼干 2 年，反复双侧腮腺轻肿，近 3 月伴双手小关节酸痛、多发猖獗龋；抗 SSA/SSB 阳性，Schirmer 试验阳性。",
+      "patientStatement": "「夜里总得起来喝水，哭都快没眼泪，牙也一颗接一颗坏。」",
+      "physicalExam": "T 36.6℃ P 76 次/分 R 16 次/分 BP 116/74 mmHg。口腔黏膜干燥、舌红少津、多发龋齿，双侧腮腺轻度无痛性肿大，双肺清。",
+      "faceProgression": [
+        "F2",
+        "F1",
+        "F3"
+      ],
+      "complexityProgression": [
+        -26,
+        -16,
+        -36
+      ],
+      "labelProgression": [
+        "口眼干燥待查",
+        "原发性干燥综合征",
+        "腺体外累及"
+      ],
+      "exams": [
+        {
+          "id": "ana",
+          "result": "ANA 1:320（颗粒型），抗 SSA/SSB 抗体强阳性",
+          "displayName": "抗核抗体（ANA）",
+          "timeCost": 25
+        },
+        {
+          "id": "cbc",
+          "result": "WBC 3.3×10⁹/L（轻度白细胞减少），Hb、Plt 正常",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "ua",
+          "result": "尿 pH 6.5，暂未见明显蛋白尿（筛查肾小管酸中毒）",
+          "displayName": "尿常规（UA）",
+          "timeCost": 15
+        },
+        {
+          "id": "cmp",
+          "result": "血钾 3.7 mmol/L（筛查肾小管酸中毒低钾）",
+          "displayName": "电解质面板（电解质）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "sjogren",
+          "label": "原发性干燥综合征（pSS）",
+          "correct": true,
+          "primaryDept": "immunology"
+        },
+        {
+          "id": "sle_dry",
+          "label": "系统性红斑狼疮",
+          "correct": false,
+          "primaryDept": "immunology"
+        },
+        {
+          "id": "dm_thirst",
+          "label": "2 型糖尿病",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "cdi_dry",
+          "label": "中枢性尿崩症",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "ra_dry",
+          "label": "类风湿关节炎",
+          "correct": false,
+          "primaryDept": "immunology"
+        }
+      ],
+      "correctDiagnosisId": "sjogren",
+      "correctDrugIds": [
+        "hydroxychloroquine"
+      ],
+      "decoyDrugIds": [
+        "atropine_iv",
+        "ibuprofen"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "口眼干燥+猖獗龋+抗 SSA/SSB 阳性支持原发性干燥综合征；腺体外轻度关节/白细胞受累选羟氯喹，禁抗胆碱药（阿托品）加重口干，筛查肾小管酸中毒及肺间质病变。",
+      "deteriorationStep": -6,
+      "deteriorationInterval": 60,
+      "baseCaseId": "imm_pss_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "口干、眼干 2 年，伴双手关节酸痛 3 月",
+        "presentIllness": "2 年前起渐进性口干，进干食需水送服，伴眼干涩异物感及多发龋齿，双侧腮腺反复轻肿。近 3 月双手近端指间关节间断酸痛，无明显发热及咯血。",
+        "pastHistory": "否认头颈部放疗史及丙肝病史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.6℃ P 76 次/分 BP 116/74 mmHg。舌红少津，多发猖獗龋，双腮腺轻肿无压痛，心肺听诊正常。",
+        "specialtyExam": "风湿免疫：Schirmer 试验双眼 <5 mm/5 min，符合 2016 ACR/EULAR 分类标准",
+        "auxExamsOnArrival": "ANA 1:320，抗 SSA/SSB 强阳性，WBC 3.3×10⁹/L，血钾尿常规暂稳",
+        "preArrivalImpression": "原发性干燥综合征（伴轻度腺体外受累）",
+        "arrivalPlanNote": "局部人工泪液及口腔护理；予硫酸羟氯喹免疫调节改善关节与疲劳症状，忌用阿托品等抗胆碱药物，定期随访肺及肾小管功能【审】",
+        "recordSignedBy": "风湿免疫科门诊医师（系统）",
+        "sourceNote": "改编自《原发性干燥综合征诊疗规范》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《原发性干燥综合征诊疗规范》公开临床教学病例，已去标识"
     }
   ],
   "pulmonology": [
@@ -6559,6 +8574,256 @@ window.CASES_DATA = {
         "sourceNote": "教学改编，非公开原始病例"
       },
       "sourceNote": "教学改编，非公开原始病例"
+    },
+    {
+      "id": "pulm_copd_stable_01",
+      "department": "pulmonology",
+      "title": "长期吸烟慢性咳嗽气短",
+      "sex": "male",
+      "ageRange": [
+        58,
+        72
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "慢性咳喘气短",
+      "initialComplexity": -30,
+      "initialFace": "F2",
+      "chiefComplaint": "「抽了四十年烟，咳嗽白黏痰十来年了，近来爬两层楼就气不够用。」",
+      "medicalRecord": "重度吸烟史 40 年，反复冬春季咳嗽咳白黏痰 15 年、活动后气促 3 年；目前无发热脓痰，处于稳定期；肺功能示 FEV1/FVC <0.70。",
+      "patientStatement": "「平时老痰多气短，干点家务就得歇歇，今天想来开点长期吸的药。」",
+      "physicalExam": "T 36.5℃ P 80 次/分 R 19 次/分 BP 132/80 mmHg。桶状胸，双肺叩诊过清音，呼吸音稍减弱，呼气相略延长，未闻及明显湿啰音，SpO2 95%。",
+      "faceProgression": [
+        "F2",
+        "F1",
+        "F3"
+      ],
+      "complexityProgression": [
+        -30,
+        -18,
+        -40
+      ],
+      "labelProgression": [
+        "慢性咳喘气短",
+        "COPD 稳定期",
+        "气流受限加重"
+      ],
+      "exams": [
+        {
+          "id": "spo2",
+          "result": "静息指脉氧 SpO2 95%（无急性呼衰）",
+          "displayName": "脉搏血氧饱和度（SpO2）",
+          "timeCost": 5
+        },
+        {
+          "id": "cxr",
+          "result": "双肺透亮度增高，肋间隙增宽，膈肌低平（肺气肿征）",
+          "displayName": "胸部 X 线摄影（胸片）",
+          "timeCost": 15
+        },
+        {
+          "id": "chest_ct",
+          "result": "双肺弥漫性肺气肿改变，未见占位及急性实变",
+          "displayName": "胸部计算机断层扫描（胸部 CT）",
+          "timeCost": 30
+        },
+        {
+          "id": "cbc",
+          "result": "WBC 7.4×10⁹/L，嗜酸性粒细胞轻度偏高 4.2%",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "copd_stable",
+          "label": "慢性阻塞性肺疾病（COPD 稳定期）",
+          "correct": true,
+          "primaryDept": "pulmonology"
+        },
+        {
+          "id": "asthma_acute",
+          "label": "支气管哮喘急性重度发作",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        },
+        {
+          "id": "cap_pulm",
+          "label": "社区获得性肺炎",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        },
+        {
+          "id": "hf_dyspnea",
+          "label": "慢性左心衰竭",
+          "correct": false,
+          "primaryDept": "cardiology"
+        },
+        {
+          "id": "tb_chronic",
+          "label": "活动性肺结核",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        }
+      ],
+      "correctDiagnosisId": "copd_stable",
+      "correctDrugIds": [
+        "tiotropium",
+        "budesonide"
+      ],
+      "decoyDrugIds": [
+        "morphine_inj",
+        "metoprolol"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "COPD 稳定期以长期吸入支气管舒张剂/ICS-LABA（噻托溴铵、布地奈德福莫特罗）+戒烟+肺康复为核心，禁用吗啡抑制呼吸。",
+      "deteriorationStep": -7,
+      "deteriorationInterval": 60,
+      "baseCaseId": "pulm_copd_stable_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "反复咳嗽、咳痰 15 年，活动后气短 3 年",
+        "presentIllness": "15 年来冬春季反复咳嗽咳白黏痰，近 3 年渐进性劳力性气短，上二楼即需停歇。目前无高热、黄脓痰及静息呼吸困难，处于慢阻肺稳定期门诊随访。",
+        "pastHistory": "慢性支气管炎史 15 年；否认哮喘童年史及心衰史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "吸烟 40 年，每日 20 支，近期开始戒烟",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.5℃ P 80 次/分 R 19 次/分 BP 132/80 mmHg。桶状胸，叩诊过清音，呼气相延长，双肺无湿啰音。",
+        "specialtyExam": "呼吸内科：肺功能示吸入支气管舒张剂后 FEV1/FVC 0.62，FEV1 占预计值 58%（GOLD 2 级）",
+        "auxExamsOnArrival": "SpO2 95%，胸片及胸部 CT 示肺气肿改变，血常规无急性感染征象",
+        "preArrivalImpression": "慢性阻塞性肺疾病（稳定期，GOLD 2 级）",
+        "arrivalPlanNote": "强化戒烟、缩唇腹式呼吸肺康复及疫苗接种；予噻托溴铵联合布地奈德福莫特罗长期规范吸入，忌用吗啡类镇静呼吸抑制药【审】",
+        "recordSignedBy": "呼吸内科门诊医师（系统）",
+        "sourceNote": "改编自《慢性阻塞性肺疾病诊治指南（GOLD/中华医学会）》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《慢性阻塞性肺疾病诊治指南（GOLD/中华医学会）》公开临床教学病例，已去标识"
+    },
+    {
+      "id": "pulm_tb_01",
+      "department": "pulmonology",
+      "title": "午后低热盗汗咳嗽咯血丝",
+      "sex": "male",
+      "ageRange": [
+        24,
+        48
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "低热盗汗咳血丝",
+      "initialComplexity": -36,
+      "initialFace": "F3",
+      "chiefComplaint": "「咳嗽快两个月了，每天下午低烧、半夜出虚汗，最近痰里还带血丝。」",
+      "medicalRecord": "咳嗽咳痰 7 周，午后潮热 37.8℃、夜间盗汗、体重下降 4 kg，近 3 天痰中带少许血丝，常规抗生素治疗无效；胸片示右上肺斑片及小空洞影。",
+      "patientStatement": "「吃了两周消炎药老不好，人瘦了一圈，早上咳出一口带血丝的痰吓坏了。」",
+      "physicalExam": "T 37.7℃ P 84 次/分 R 18 次/分 BP 114/70 mmHg。体型偏瘦，右上肺呼吸音稍粗糙，偶闻细湿啰音，余肺清，SpO2 98%。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -36,
+        -24,
+        -48
+      ],
+      "labelProgression": [
+        "低热盗汗咳血丝",
+        "活动性肺结核",
+        "结核进展"
+      ],
+      "exams": [
+        {
+          "id": "cxr",
+          "result": "右上肺尖后段斑片渗出、纤维条索伴薄壁小空洞影",
+          "displayName": "胸部 X 线摄影（胸片）",
+          "timeCost": 15
+        },
+        {
+          "id": "chest_ct",
+          "result": "右上叶树芽征、结节渗出及小空洞（典型继发型肺结核表现）",
+          "displayName": "胸部计算机断层扫描（胸部 CT）",
+          "timeCost": 30
+        },
+        {
+          "id": "culture_sputum",
+          "result": "痰涂片抗酸染色阳性（++），结核分枝杆菌培养送检",
+          "displayName": "痰培养（痰培养）",
+          "timeCost": 30
+        },
+        {
+          "id": "hepatic",
+          "result": "肝功能正常（抗结核用药前基线）",
+          "displayName": "肝功能（肝功）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "pulmonary_tb",
+          "label": "活动性继发型肺结核",
+          "correct": true,
+          "primaryDept": "pulmonology"
+        },
+        {
+          "id": "cap_subacute",
+          "label": "社区获得性细菌性肺炎",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        },
+        {
+          "id": "lung_cancer",
+          "label": "原发性支气管肺癌",
+          "correct": false,
+          "primaryDept": "oncology"
+        },
+        {
+          "id": "bronchiectasis_tb",
+          "label": "单纯支气管扩张",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        },
+        {
+          "id": "copd_tb",
+          "label": "慢性阻塞性肺疾病",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        }
+      ],
+      "correctDiagnosisId": "pulmonary_tb",
+      "correctDrugIds": [
+        "isoniazid",
+        "rifampicin"
+      ],
+      "decoyDrugIds": [
+        "pred_tab",
+        "amoxicillin"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "咳嗽>2周伴午后低热盗汗及右上肺树芽/空洞高度提示肺结核；严格早期联合规范抗结核（异烟肼+利福平等）并呼吸道隔离、监测肝功，禁单用激素。",
+      "deteriorationStep": -8,
+      "deteriorationInterval": 55,
+      "baseCaseId": "pulm_tb_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "咳嗽、咳痰伴午后低热盗汗 7 周，痰中带血 3 天",
+        "presentIllness": "7 周前起慢性咳嗽咳少量白黏痰，伴每日午后低热（37.6–38.0℃）、夜间盗汗、乏力及体重减轻 4 kg。外院口服普通抗菌药无效，近 3 天痰中带少量血丝。",
+        "pastHistory": "否认糖尿病及免疫抑制剂使用史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "居住集体宿舍，已提醒佩戴口罩与通风隔离",
+        "maritalObstetricHistory": "未婚",
+        "familyHistory": "否认明确肿瘤家族史",
+        "physicalExam": "T 37.7℃ P 84 次/分 R 18 次/分 BP 114/70 mmHg。消瘦，右上肺呼吸音粗糙闻及少许细湿啰音。",
+        "specialtyExam": "呼吸内科：典型结核中毒症状，痰找抗酸杆菌阳性",
+        "auxExamsOnArrival": "胸部 CT 示右上叶树芽征及小空洞，痰抗酸染色（++），基线肝功正常",
+        "preArrivalImpression": "活动性继发型肺结核（涂阳，初治）",
+        "arrivalPlanNote": "立即落实呼吸道隔离与传染病上报；启动异烟肼+利福平等联合规范抗结核治疗，定期监测肝功能，禁盲目单用糖皮质激素【审】",
+        "recordSignedBy": "呼吸内科门诊医师（系统）",
+        "sourceNote": "改编自《肺结核基层诊疗指南》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《肺结核基层诊疗指南》公开临床教学病例，已去标识"
     }
   ],
   "ent": [
@@ -7213,6 +9478,238 @@ window.CASES_DATA = {
         "sourceNote": "教学虚构"
       },
       "sourceNote": "教学虚构"
+    },
+    {
+      "id": "ent_ar_01",
+      "department": "ent",
+      "title": "换季阵发喷嚏清水鼻涕",
+      "sex": "male",
+      "ageRange": [
+        18,
+        36
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "鼻痒喷嚏清涕",
+      "initialComplexity": -18,
+      "initialFace": "F1",
+      "chiefComplaint": "「一到春天花粉季就连续打十几个喷嚏，鼻子痒得不行，清鼻涕止不住。」",
+      "medicalRecord": "换季反复阵发性喷嚏、大量清水样鼻涕、鼻痒鼻塞 3 年，无发热黄脓涕；前鼻镜见双侧鼻黏膜苍白水肿。",
+      "patientStatement": "「每天一睁眼就狂打喷嚏，纸巾一天用完两包，又不发烧，肯定不是感冒吧？」",
+      "physicalExam": "T 36.5℃ P 74 次/分 R 16 次/分 BP 116/72 mmHg。双侧下鼻甲肿大，鼻黏膜苍白水肿，鼻道见大量清亮水样分泌物，咽部无脓点。",
+      "faceProgression": [
+        "F1",
+        "F0",
+        "F2"
+      ],
+      "complexityProgression": [
+        -18,
+        -10,
+        -26
+      ],
+      "labelProgression": [
+        "鼻痒喷嚏清涕",
+        "变应性鼻炎",
+        "症状迁延"
+      ],
+      "exams": [
+        {
+          "id": "cbc",
+          "result": "WBC 正常，嗜酸性粒细胞比例轻度升高 6.8%",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "crp",
+          "result": "CRP 正常（排除急性化脓性细菌感染）",
+          "displayName": "C反应蛋白（CRP）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "allergic_rhinitis",
+          "label": "变应性鼻炎（过敏性鼻炎）",
+          "correct": true,
+          "primaryDept": "ent"
+        },
+        {
+          "id": "acute_sinusitis",
+          "label": "急性化脓性鼻窦炎",
+          "correct": false,
+          "primaryDept": "ent"
+        },
+        {
+          "id": "uri_cold",
+          "label": "普通病毒性感冒",
+          "correct": false,
+          "primaryDept": "general_internal"
+        },
+        {
+          "id": "epistaxis_ent",
+          "label": "鼻出血",
+          "correct": false,
+          "primaryDept": "ent"
+        },
+        {
+          "id": "asthma_ent",
+          "label": "支气管哮喘急性发作",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        }
+      ],
+      "correctDiagnosisId": "allergic_rhinitis",
+      "correctDrugIds": [
+        "loratadine",
+        "montelukast"
+      ],
+      "decoyDrugIds": [
+        "amoxicillin",
+        "aspirin"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "阵发喷嚏+清涕+鼻黏膜苍白水肿为变应性鼻炎典型表现：一线予二代抗组胺药（氯雷他定）±白三烯受体拮抗剂（孟鲁司特）并避开过敏原，勿滥用抗生素。",
+      "deteriorationStep": -5,
+      "deteriorationInterval": 65,
+      "baseCaseId": "ent_ar_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "换季反复阵发性喷嚏、鼻痒、清水样涕 3 年，加重 1 周",
+        "presentIllness": "3 年来每年春秋换季接触花粉或粉尘后突发连串喷嚏、鼻痒、鼻塞及大量清水样鼻涕，每日持续超 1 小时，无发热、黄脓涕及面部压痛。既往皮肤点刺试验提示尘螨及花粉阳性。",
+        "pastHistory": "偶有轻度过敏性结膜炎",
+        "allergyHistory": "花粉、屋尘螨过敏；否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "未婚",
+        "familyHistory": "母亲有过敏性鼻炎史",
+        "physicalExam": "T 36.5℃ P 74 次/分 BP 116/72 mmHg。双侧鼻黏膜苍白水肿，下鼻甲肥大，鼻道清亮分泌物。",
+        "specialtyExam": "耳鼻喉科：典型变应性鼻炎鼻腔体征，鼻窦区无压痛",
+        "auxExamsOnArrival": "血常规嗜酸性粒细胞偏高，CRP 正常；既往过敏原阳性",
+        "preArrivalImpression": "变应性鼻炎（季节性加重）",
+        "arrivalPlanNote": "予二代抗组胺药氯雷他定联合孟鲁司特规范控制，辅以生理盐水洗鼻及过敏原防护，无抗菌药物指征【审】",
+        "recordSignedBy": "耳鼻喉科门诊医师（系统）",
+        "sourceNote": "改编自《中国变应性鼻炎诊断和治疗指南（2022 修订版）》公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国变应性鼻炎诊断和治疗指南（2022 修订版）》公开教学病例，已去标识"
+    },
+    {
+      "id": "ent_ssnhl_01",
+      "department": "ent",
+      "title": "单侧突发听力骤降耳鸣",
+      "sex": "male",
+      "ageRange": [
+        34,
+        54
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "突发单侧耳聋",
+      "initialComplexity": -32,
+      "initialFace": "F3",
+      "chiefComplaint": "「昨天早上醒来左耳突然听不清电话，还一直嗡嗡响，像隔了层棉花。」",
+      "medicalRecord": "熬夜加班后 72 小时内突发左耳听力明显下降伴持续高调耳鸣 2 天，无耳痛流脓；外耳道及鼓膜正常，纯音测听示左耳中重度感音神经性聋。",
+      "patientStatement": "「掏耳朵也没耳屎，右耳好好的，左耳突然就几乎听不见了，急死人。」",
+      "physicalExam": "T 36.6℃ P 78 次/分 R 16 次/分 BP 124/78 mmHg。双侧外耳道通畅，鼓膜完整标志清，音叉 Weber 试验偏向健侧（右侧），无自发眼震及面瘫。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -32,
+        -20,
+        -44
+      ],
+      "labelProgression": [
+        "突发单侧耳聋",
+        "突发性耳聋",
+        "听力恢复窗口紧迫"
+      ],
+      "exams": [
+        {
+          "id": "mri",
+          "result": "内听道及桥小脑角未见听神经瘤等占位（排除蜗后病变）",
+          "displayName": "磁共振成像（MRI）",
+          "timeCost": 30
+        },
+        {
+          "id": "glu",
+          "result": "空腹血糖 5.3 mmol/L（激素治疗前评估）",
+          "displayName": "血糖（Glu）",
+          "timeCost": 5
+        },
+        {
+          "id": "bp",
+          "result": "BP 124/78 mmHg（血压平稳）",
+          "displayName": "血压测量（BP）",
+          "timeCost": 5
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "ssnhl",
+          "label": "突发性感音神经性耳聋（左耳）",
+          "correct": true,
+          "primaryDept": "ent"
+        },
+        {
+          "id": "acute_otitis",
+          "label": "急性化脓性中耳炎",
+          "correct": false,
+          "primaryDept": "ent"
+        },
+        {
+          "id": "acoustic_neuroma",
+          "label": "听神经瘤（桥小脑角占位）",
+          "correct": false,
+          "primaryDept": "neurosurgery"
+        },
+        {
+          "id": "stroke_post",
+          "label": "后循环脑梗死",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "cerumen",
+          "label": "外耳道耵聍栓塞",
+          "correct": false,
+          "primaryDept": "ent"
+        }
+      ],
+      "correctDiagnosisId": "ssnhl",
+      "correctDrugIds": [
+        "pred_tab",
+        "mecobalamin"
+      ],
+      "decoyDrugIds": [
+        "amoxicillin",
+        "ibuprofen"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "72h 内突发单侧感音神经性聋属耳科急症，抢抓黄金时间窗尽早予全身糖皮质激素（泼尼松）+神经营养药（甲钴胺），并做内听道 MRI 排除听神经瘤。",
+      "deteriorationStep": -8,
+      "deteriorationInterval": 50,
+      "baseCaseId": "ent_ssnhl_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "突发左耳听力下降伴耳鸣 2 天",
+        "presentIllness": "2 天前晨起突发左耳听力骤降，接电话听不清，伴持续性高音调耳鸣及轻度耳闷感，无耳痛流脓、无剧烈眩晕及肢体偏瘫。外院纯音测听示左耳感音神经性聋（平均听阈 65 dBHL）。",
+        "pastHistory": "否认糖尿病、消化性溃疡及慢性中耳炎史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "近期连续加班熬夜，精神紧张",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.6℃ P 78 次/分 BP 124/78 mmHg。双侧鼓膜完整正常，Weber 试验偏右，神经系统无偏瘫及共济失调。",
+        "specialtyExam": "耳鼻喉科：左耳急性感音神经性听力下降（≥20 dBHL）",
+        "auxExamsOnArrival": "纯音测听示左耳平坦型中重度感音神经性聋；内听道 MRI 排听神经瘤；血糖血压正常",
+        "preArrivalImpression": "突发性感音神经性耳聋（左耳）",
+        "arrivalPlanNote": "抢抓发病早期窗口予醋酸泼尼松规范激素冲击/口服联合甲钴胺营养神经，嘱静养避噪并复查纯音测听【审】",
+        "recordSignedBy": "耳鼻喉科门诊医师（系统）",
+        "sourceNote": "改编自《中国突发性聋诊断和治疗指南》及 AAO-HNSF 指南公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国突发性聋诊断和治疗指南》及 AAO-HNSF 指南公开临床教学病例，已去标识"
     }
   ],
   "dermatology": [
@@ -7863,6 +10360,237 @@ window.CASES_DATA = {
         "sourceNote": "改编自公开病例《带状疱疹致剧烈神经痛1例》，URL：https://m.iiyi.com/bl/d-62832.html。已去标识，虚构教学用途。"
       },
       "sourceNote": "改编自公开病例《带状疱疹致剧烈神经痛1例》，URL：https://m.iiyi.com/bl/d-62832.html。已去标识，虚构教学用途。"
+    },
+    {
+      "id": "derm_erysipelas_01",
+      "department": "dermatology",
+      "title": "小腿鲜红水肿斑块伴发热",
+      "sex": "female",
+      "ageRange": [
+        42,
+        65
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "小腿红肿热痛",
+      "initialComplexity": -32,
+      "initialFace": "F3",
+      "chiefComplaint": "「右小腿两天前突然红肿发烫，像画了边界一样一片通红，还发烧打哆嗦。」",
+      "medicalRecord": "既往足癣趾间糜烂；近 2 天右小腿胫前鲜红色水肿性斑块，边界清楚、皮温高、触痛明显，伴发热 38.6℃ 及同侧腹股沟淋巴结压痛。",
+      "patientStatement": "「腿一放下来就胀痛得厉害，红斑摸着滚烫，边缘摸得出界限。」",
+      "physicalExam": "T 38.6℃ P 94 次/分 R 18 次/分 BP 128/78 mmHg。右小腿胫前见片状鲜红色水肿性斑块，表面紧张有光泽、边界清楚、皮温高、压痛明显，右足趾缝见浸渍脱屑。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -32,
+        -20,
+        -46
+      ],
+      "labelProgression": [
+        "小腿红肿热痛",
+        "下肢丹毒",
+        "软组织感染扩散"
+      ],
+      "exams": [
+        {
+          "id": "cbc",
+          "result": "WBC 15.2×10⁹/L，中性粒细胞 86%（急性细菌感染）",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "crp",
+          "result": "CRP 78 mg/L（明显升高）",
+          "displayName": "C反应蛋白（CRP）",
+          "timeCost": 15
+        },
+        {
+          "id": "d_dimer",
+          "result": "D-二聚体轻度偏高（必要时超声排除深静脉血栓）",
+          "displayName": "D-二聚体（D-dimer）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "erysipelas",
+          "label": "下肢丹毒（A 群链球菌感染）",
+          "correct": true,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "dvt_leg",
+          "label": "下肢深静脉血栓形成",
+          "correct": false,
+          "primaryDept": "hematology"
+        },
+        {
+          "id": "eczema_leg",
+          "label": "急性接触性皮炎/湿疹",
+          "correct": false,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "herpes_leg",
+          "label": "下肢带状疱疹",
+          "correct": false,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "gout_leg",
+          "label": "急性痛风性关节炎",
+          "correct": false,
+          "primaryDept": "immunology"
+        }
+      ],
+      "correctDiagnosisId": "erysipelas",
+      "correctDrugIds": [
+        "penicillin_g"
+      ],
+      "decoyDrugIds": [
+        "pred_topical",
+        "acyclovir"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "边界清楚的鲜红水肿斑块+高热+足癣破损门户为丹毒特征；首选青霉素足量足疗程抗链球菌，抬高患肢并后续治足癣防复发，禁外涂激素。",
+      "deteriorationStep": -8,
+      "deteriorationInterval": 50,
+      "baseCaseId": "derm_erysipelas_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "右小腿鲜红肿痛伴发热 2 天",
+        "presentIllness": "2 天前无明显外伤突发畏寒发热最高 38.6℃，继而右小腿胫前出现鲜红色水肿性斑块，边界清楚、灼热触痛，行走及下垂时胀痛加重，伴右侧腹股沟淋巴结肿痛。",
+        "pastHistory": "右足足癣伴趾间糜烂多年；青霉素皮试阴性",
+        "allergyHistory": "青霉素皮试阴性，否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 38.6℃ P 94 次/分 BP 128/78 mmHg。右小腿胫前鲜红色水肿性斑块，边界清楚、皮温高、压痛（+），右足第 4–5 趾间浸渍破损。",
+        "specialtyExam": "皮肤科：典型真皮浅层淋巴管炎（丹毒）皮损表现",
+        "auxExamsOnArrival": "WBC 15.2×10⁹/L，N 86%，CRP 78 mg/L",
+        "preArrivalImpression": "右下肢丹毒",
+        "arrivalPlanNote": "首选注射用青霉素钠规范足疗程抗链球菌治疗，抬高患肢局部冷湿敷，待急性期后彻底治疗足癣防复发，禁外用糖皮质激素【审】",
+        "recordSignedBy": "皮肤科门诊医师（系统）",
+        "sourceNote": "改编自《皮肤软组织感染诊疗指南》丹毒公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《皮肤软组织感染诊疗指南》丹毒公开临床教学病例，已去标识"
+    },
+    {
+      "id": "derm_impetigo_01",
+      "department": "dermatology",
+      "title": "口周红斑水疱蜜黄色脓痂",
+      "sex": "male",
+      "ageRange": [
+        18,
+        28
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "面部脓疱结痂",
+      "initialComplexity": -22,
+      "initialFace": "F2",
+      "chiefComplaint": "「嘴角和鼻翼旁边先起水疱，破了结成一层黄澄澄的厚痂，越抓越多。」",
+      "medicalRecord": "口周及鼻翼两侧红斑、薄壁脓疱 4 天，易破溃形成典型蜜黄色厚痂，伴轻度瘙痒与接触播散，伴低热 37.8℃。",
+      "patientStatement": "「一开始就一小颗，挠破流黄水，这两天连下巴和脸颊都长出来了。」",
+      "physicalExam": "T 37.8℃ P 82 次/分 R 17 次/分 BP 116/72 mmHg。口周、鼻翼及下颌散在红斑基底上薄壁脓疱与糜烂面，覆特征性蜜黄色厚痂，周围窄红晕，无单侧带状分布。",
+      "faceProgression": [
+        "F2",
+        "F1",
+        "F3"
+      ],
+      "complexityProgression": [
+        -22,
+        -12,
+        -32
+      ],
+      "labelProgression": [
+        "面部脓疱结痂",
+        "寻常型脓疱疮",
+        "自身接种扩散"
+      ],
+      "exams": [
+        {
+          "id": "cbc",
+          "result": "WBC 11.4×10⁹/L，中性粒细胞 78%",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "crp",
+          "result": "CRP 18 mg/L（轻度升高）",
+          "displayName": "C反应蛋白（CRP）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "impetigo",
+          "label": "寻常型脓疱疮（黄水疮）",
+          "correct": true,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "herpes_simplex",
+          "label": "面部带状疱疹",
+          "correct": false,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "eczema_face",
+          "label": "急性接触性湿疹",
+          "correct": false,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "sjs_early",
+          "label": "重症药疹（SJS/TEN）",
+          "correct": false,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "sle_rash",
+          "label": "系统性红斑狼疮蝶形红斑",
+          "correct": false,
+          "primaryDept": "immunology"
+        }
+      ],
+      "correctDiagnosisId": "impetigo",
+      "correctDrugIds": [
+        "mupirocin",
+        "amoxicillin_clav"
+      ],
+      "decoyDrugIds": [
+        "pred_topical",
+        "acyclovir"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "蜜黄色厚痂+易自身接种传染为金葡菌/链球菌脓疱疮特征；局部外用莫匹罗星联合广泛/发热时口服阿莫西林克拉维酸钾，禁外涂激素加重感染。",
+      "deteriorationStep": -6,
+      "deteriorationInterval": 60,
+      "baseCaseId": "derm_impetigo_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "口周及面部红斑、脓疱、蜜黄色结痂 4 天",
+        "presentIllness": "4 天前口角起红斑薄壁水疱，很快浑浊破溃并结成蜜黄色痂皮，搔抓后迅速向鼻翼及下颌扩散，近 1 日伴轻度低热，无明显神经灼痛。",
+        "pastHistory": "体健，否认药疹史",
+        "allergyHistory": "否认青霉素等药物过敏",
+        "personalHistory": "不吸烟，已嘱毛巾枕巾隔离消毒",
+        "maritalObstetricHistory": "未婚",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 37.8℃ P 82 次/分 BP 116/72 mmHg。口周及鼻翼多发糜烂面及蜜黄色厚痂，无口腔黏膜溃烂及尼氏征阳性。",
+        "specialtyExam": "皮肤科：典型细菌性脓疱疮（蜜黄色结痂、自身接种）",
+        "auxExamsOnArrival": "WBC 11.4×10⁹/L，N 78%，CRP 18 mg/L",
+        "preArrivalImpression": "寻常型脓疱疮（多发伴低热）",
+        "arrivalPlanNote": "清洁去痂后外涂莫匹罗星软膏，皮损较多伴低热加用阿莫西林克拉维酸钾口服，加强接触隔离，忌外用激素【审】",
+        "recordSignedBy": "皮肤科门诊医师（系统）",
+        "sourceNote": "改编自《临床诊疗指南·皮肤病与性病分册》脓疱疮公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自《临床诊疗指南·皮肤病与性病分册》脓疱疮公开教学病例，已去标识"
     }
   ],
   "general_internal": [
@@ -8665,6 +11393,253 @@ window.CASES_DATA = {
         "sourceNote": "本例写成下尿路感染。重庆医科大学尿路感染标准化病人原文随后出现腰痛、发热与肾区叩痛，更接近急性肾盂肾炎，见新增 `neph_pyelo_01`。本例不把该原文当作下尿路感染的病例来源。"
       },
       "sourceNote": "本例写成下尿路感染。重庆医科大学尿路感染标准化病人原文随后出现腰痛、发热与肾区叩痛，更接近急性肾盂肾炎，见新增 `neph_pyelo_01`。本例不把该原文当作下尿路感染的病例来源。"
+    },
+    {
+      "id": "gim_flu_01",
+      "department": "general_internal",
+      "title": "突发高热全身酸痛咽痛",
+      "sex": "female",
+      "ageRange": [
+        22,
+        42
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "突发高热肌痛",
+      "initialComplexity": -26,
+      "initialFace": "F3",
+      "chiefComplaint": "「昨晚突然烧到 39.3℃，浑身骨头肌肉酸得动不了，头疼咽痛还干咳。」",
+      "medicalRecord": "起病 24 小时内突发高热 39.3℃、畏寒、显著全身肌肉酸痛与头痛，伴咽痛干咳；同办公室多人类似症状，甲流抗原阳性，肺部听诊清。",
+      "patientStatement": "「比普通感冒难受十倍，全身像被车轧过一样疼，高烧反复退不下来。」",
+      "physicalExam": "T 39.2℃ P 104 次/分 R 19 次/分 BP 114/72 mmHg。急性热病容，咽部充血无化脓，双肺呼吸音清未闻及湿啰音，SpO2 98%。",
+      "faceProgression": [
+        "F3",
+        "F1",
+        "F4"
+      ],
+      "complexityProgression": [
+        -26,
+        -14,
+        -38
+      ],
+      "labelProgression": [
+        "突发高热肌痛",
+        "甲型流行性感冒",
+        "高热持续"
+      ],
+      "exams": [
+        {
+          "id": "cbc",
+          "result": "WBC 5.2×10⁹/L，淋巴细胞比例偏低（符合病毒感染）",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "crp",
+          "result": "CRP 16 mg/L（轻度升高，甲流抗原阳性）",
+          "displayName": "C反应蛋白（CRP）",
+          "timeCost": 15
+        },
+        {
+          "id": "cxr",
+          "result": "双肺纹理稍粗，未见实质渗出（排除肺炎）",
+          "displayName": "胸部 X 线摄影（胸片）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "influenza",
+          "label": "流行性感冒（甲型流感）",
+          "correct": true,
+          "primaryDept": "general_internal"
+        },
+        {
+          "id": "cap_flu",
+          "label": "细菌性社区获得性肺炎",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        },
+        {
+          "id": "tonsillitis_flu",
+          "label": "急性化脓性扁桃体炎",
+          "correct": false,
+          "primaryDept": "ent"
+        },
+        {
+          "id": "meningitis_flu",
+          "label": "急性细菌性脑膜炎",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "sepsis_flu",
+          "label": "脓毒症休克",
+          "correct": false,
+          "primaryDept": "general_internal"
+        }
+      ],
+      "correctDiagnosisId": "influenza",
+      "correctDrugIds": [
+        "oseltamivir",
+        "acetaminophen"
+      ],
+      "decoyDrugIds": [
+        "amoxicillin",
+        "dexamethasone"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "起病 48 小时内确诊/高度疑似流感尽早启动奥司他韦抗病毒+对乙酰氨基酚解热镇痛，无继发细菌感染证据不滥用抗生素与激素。",
+      "deteriorationStep": -7,
+      "deteriorationInterval": 55,
+      "baseCaseId": "gim_flu_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "突发高热、全身肌肉酸痛伴咽痛干咳 24 小时",
+        "presentIllness": "24 小时前受凉后突发畏寒高热（最高 39.3℃），伴剧烈头痛、全身肌肉关节酸痛、乏力及干咳咽痛，无黄脓痰及胸痛。同办公区有多例流感病例，急查甲型流感抗原阳性。",
+        "pastHistory": "体健，未接种本季流感疫苗",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "未婚",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 39.2℃ P 104 次/分 R 19 次/分 BP 114/72 mmHg。咽充血无脓点，颈软，双肺清，SpO2 98%。",
+        "specialtyExam": "普内科：典型流行性感冒全身中毒症状，无肺炎及脑膜刺激征",
+        "auxExamsOnArrival": "甲流抗原（+），WBC 5.2×10⁹/L，胸片未见实变",
+        "preArrivalImpression": "流行性感冒（甲型，轻症）",
+        "arrivalPlanNote": "发病 48h 黄金窗内立即予奥司他韦抗病毒及对乙酰氨基酚对症退热，嘱多饮水居家隔离，避免无指征滥用阿莫西林或糖皮质激素【审】",
+        "recordSignedBy": "普内科门诊医师（系统）",
+        "sourceNote": "改编自国家卫健委《流行性感冒诊疗方案》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自国家卫健委《流行性感冒诊疗方案》公开临床教学病例，已去标识"
+    },
+    {
+      "id": "gim_hypokalemia_01",
+      "department": "general_internal",
+      "title": "纳差腹泻后四肢软瘫乏力",
+      "sex": "male",
+      "ageRange": [
+        28,
+        52
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "乏力低钾待查",
+      "initialComplexity": -44,
+      "initialFace": "F4",
+      "chiefComplaint": "「连拉三天肚子吃不下饭，今天两腿发软站不起来，心口还一阵阵发慌。」",
+      "medicalRecord": "进食差伴腹泻 3 天，渐进性四肢对称性肌无力伴心悸腹胀；急查血钾 2.6 mmol/L，心电图见明显 U 波及 ST-T 压低，尿量正常。",
+      "patientStatement": "「胳膊腿像灌了铅抬不起来，说话意识都清楚，就是浑身没力气。」",
+      "physicalExam": "T 36.7℃ P 96 次/分 R 18 次/分 BP 118/74 mmHg。神清，四肢近端肌力 3+ 级、对称减退，腱反射减弱，无病理征，肠鸣音偏弱。",
+      "faceProgression": [
+        "F4",
+        "F2",
+        "F6"
+      ],
+      "complexityProgression": [
+        -44,
+        -22,
+        -74
+      ],
+      "labelProgression": [
+        "乏力低钾待查",
+        "血钾回升中",
+        "重度低钾心律失常风险"
+      ],
+      "exams": [
+        {
+          "id": "cmp",
+          "result": "血钾 2.6 mmol/L（中重度低钾血症），血钠 137 mmol/L",
+          "displayName": "电解质面板（电解质）",
+          "timeCost": 20
+        },
+        {
+          "id": "ecg",
+          "result": "T 波低平、明显 U 波、QT/QU 间期延长",
+          "displayName": "心电图（ECG）",
+          "timeCost": 10
+        },
+        {
+          "id": "tsh",
+          "result": "TSH 正常（排除甲亢周期性麻痹）",
+          "displayName": "促甲状腺激素（TSH）",
+          "timeCost": 20
+        },
+        {
+          "id": "renal",
+          "result": "肾功能正常，尿量 >40 mL/h（满足安全补钾条件）",
+          "displayName": "肾功能（BUN/Cr）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "hypokalemia",
+          "label": "低钾血症（中重度）",
+          "correct": true,
+          "primaryDept": "general_internal"
+        },
+        {
+          "id": "gbs_weak",
+          "label": "吉兰-巴雷综合征",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "hyperkalemia_weak",
+          "label": "高钾血症",
+          "correct": false,
+          "primaryDept": "nephrology"
+        },
+        {
+          "id": "stroke_weak",
+          "label": "急性脑梗死",
+          "correct": false,
+          "primaryDept": "neurology"
+        },
+        {
+          "id": "thyrotoxic_pp",
+          "label": "甲亢性周期性麻痹",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        }
+      ],
+      "correctDiagnosisId": "hypokalemia",
+      "correctDrugIds": [
+        "kcl_sr",
+        "kcl_iv"
+      ],
+      "decoyDrugIds": [
+        "furosemide_iv",
+        "insulin_r"
+      ],
+      "correctDeviceIds": [
+        "ecg_machine",
+        "monitor_multi"
+      ],
+      "handoffTip": "见尿补钾、严格控浓度与滴速，口服+静脉联合补钾并心电监护；严禁给低钾患者用排钾利尿剂（呋塞米）或胰岛素进一步降钾。",
+      "deteriorationStep": -10,
+      "deteriorationInterval": 45,
+      "baseCaseId": "gim_hypokalemia_01",
+      "canBecomeCritical": true,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "腹泻纳差 3 天，进行性四肢乏力伴心悸半天",
+        "presentIllness": "3 天前因急性胃肠不适进食极少并水样泻每日 5–6 次，今晨出现双下肢抬举困难、四肢对称性软弱无力伴心悸腹胀，无呼吸困难及大小便失禁。",
+        "pastHistory": "否认甲亢及肾小管疾病史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，偶饮酒",
+        "maritalObstetricHistory": "已婚",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.7℃ P 96 次/分 BP 118/74 mmHg。神清，四肢近端肌力 3+ 级，腱反射减弱，巴氏征阴性，肠鸣音 2 次/分。",
+        "specialtyExam": "普内科：典型低钾性弛缓性肌无力与 ECG U 波改变",
+        "auxExamsOnArrival": "血钾 2.6 mmol/L，ECG 见 U 波及 T 波低平，TSH 及肾功正常",
+        "preArrivalImpression": "低钾血症（胃肠道丢失及摄入不足所致）",
+        "arrivalPlanNote": "心电监护下遵循见尿补钾、低浓度慢速原则予口服氯化钾缓释片联合静脉氯化钾补钾，动态复查血钾及 ECG，禁用呋塞米及胰岛素【审】",
+        "recordSignedBy": "普内科门诊医师（系统）",
+        "sourceNote": "改编自《临床水电解质平衡教学病例》低钾血症公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自《临床水电解质平衡教学病例》低钾血症公开教学病例，已去标识"
     }
   ],
   "general_surgery": [
@@ -9330,6 +12305,261 @@ window.CASES_DATA = {
         "sourceNote": "教学改编，非公开原始病例"
       },
       "sourceNote": "教学改编，非公开原始病例"
+    },
+    {
+      "id": "gs_abscess_01",
+      "department": "general_surgery",
+      "title": "臀部红肿热痛触及波动感",
+      "sex": "male",
+      "ageRange": [
+        24,
+        44
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "体表红肿包块",
+      "initialComplexity": -26,
+      "initialFace": "F3",
+      "chiefComplaint": "「右边屁股长了个大包红肿发烫三天，坐都坐不下，摸着软乎乎的还发烧。」",
+      "medicalRecord": "久坐后臀部痛性红肿包块 3 天，中心变软有明显波动感，伴发热 38.1℃；超声示皮下 4.5 cm 液化脓腔。",
+      "patientStatement": "「一碰就钻心地疼，昨晚开始发烧，擦药膏一点用没有。」",
+      "physicalExam": "T 38.1℃ P 88 次/分 R 18 次/分 BP 122/76 mmHg。右臀外上象限见 5×4 cm 红肿隆起，皮温高、触痛剧烈，中心波动感明显，无肛周瘘口。",
+      "faceProgression": [
+        "F3",
+        "F1",
+        "F4"
+      ],
+      "complexityProgression": [
+        -26,
+        -14,
+        -38
+      ],
+      "labelProgression": [
+        "体表红肿包块",
+        "体表脓肿切排",
+        "脓肿扩散"
+      ],
+      "exams": [
+        {
+          "id": "cbc",
+          "result": "WBC 14.6×10⁹/L，中性粒细胞 84%",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "crp",
+          "result": "CRP 52 mg/L（升高）",
+          "displayName": "C反应蛋白（CRP）",
+          "timeCost": 15
+        },
+        {
+          "id": "us_abd",
+          "result": "浅表软组织超声示右臀皮下 4.5×3.2 cm 无回声液化脓腔，边界清",
+          "displayName": "腹部超声检查（腹部 US）",
+          "timeCost": 20
+        },
+        {
+          "id": "glu",
+          "result": "随机血糖 5.8 mmol/L（排除糖尿病易感）",
+          "displayName": "血糖（Glu）",
+          "timeCost": 5
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "superficial_abscess",
+          "label": "体表急性化脓性脓肿",
+          "correct": true,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "erysipelas_surg",
+          "label": "丹毒",
+          "correct": false,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "inguinal_hernia",
+          "label": "腹股沟嵌顿疝",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "lipoma_benign",
+          "label": "皮下脂肪瘤",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "necrotizing_fasciitis",
+          "label": "坏死性筋膜炎伴休克",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        }
+      ],
+      "correctDiagnosisId": "superficial_abscess",
+      "correctDrugIds": [
+        "amoxicillin_clav"
+      ],
+      "decoyDrugIds": [
+        "pred_topical",
+        "aspirin"
+      ],
+      "correctDeviceIds": [
+        "surgical_tray"
+      ],
+      "handoffTip": "触及明确波动感的体表脓肿以急诊切开引流（清创包）为金标准，合并发热辅以敏感抗菌药，严禁外用激素及过早一期缝合。",
+      "deteriorationStep": -7,
+      "deteriorationInterval": 55,
+      "baseCaseId": "gs_abscess_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "右臀部红肿热痛伴发热 3 天",
+        "presentIllness": "3 天前右臀部出现硬结伴疼痛，迅速红肿增大并伴跳痛，今晨发热 38.1℃，坐卧困难。外院自涂药膏无缓解来普外科门诊。",
+        "pastHistory": "否认糖尿病及免疫缺陷史",
+        "allergyHistory": "否认青霉素等药物过敏",
+        "personalHistory": "长期久坐办公",
+        "maritalObstetricHistory": "未婚",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 38.1℃ P 88 次/分 BP 122/76 mmHg。右臀见 5×4 cm 红肿包块，表面发亮、皮温高，中心波动感明显，周围无捻发音。",
+        "specialtyExam": "普外科：脓肿已成熟液化，具备急诊切开引流指征",
+        "auxExamsOnArrival": "WBC 14.6×10⁹/L，CRP 52 mg/L，浅表超声见 4.5 cm 液化脓腔，血糖正常",
+        "preArrivalImpression": "右臀部体表脓肿",
+        "arrivalPlanNote": "局麻下用急诊清创包规范切开引流、分离脓腔间隔并留置纱条通畅引流，合并全身发热予阿莫西林克拉维酸钾抗感染，定期换药【审】",
+        "recordSignedBy": "普外科门诊医师（系统）",
+        "sourceNote": "改编自《普外科住培公开教学病例》体表脓肿标准诊治流程，已去标识"
+      },
+      "sourceNote": "改编自《普外科住培公开教学病例》体表脓肿标准诊治流程，已去标识"
+    },
+    {
+      "id": "gs_asbo_01",
+      "department": "general_surgery",
+      "title": "术后腹胀绞痛停止排气排便",
+      "sex": "male",
+      "ageRange": [
+        38,
+        60
+      ],
+      "critical": false,
+      "needsAdmission": true,
+      "initialLabel": "急性腹胀绞痛",
+      "initialComplexity": -62,
+      "initialFace": "F5",
+      "chiefComplaint": "「三年前开过阑尾炎手术，今早突然肚子一阵阵绞痛、呕吐，一天没排气排便了。」",
+      "medicalRecord": "既往开腹阑尾切除术史；突发阵发性腹绞痛、恶心呕吐、腹胀及停止肛门排气排便 10 小时；腹平片见多个阶梯状小肠气液平面，暂无绞窄腹膜炎。",
+      "patientStatement": "「肚皮鼓得像皮球，一阵阵绞着疼，吐出来的都带苦胆水了。」",
+      "physicalExam": "T 37.0℃ P 94 次/分 R 20 次/分 BP 118/76 mmHg。全腹膨隆，右下腹见陈旧手术瘢痕，轻压痛，无反跳痛及板状腹，肠鸣音亢进可闻气过水声。",
+      "faceProgression": [
+        "F5",
+        "F3",
+        "F6"
+      ],
+      "complexityProgression": [
+        -62,
+        -40,
+        -84
+      ],
+      "labelProgression": [
+        "急性腹胀绞痛",
+        "粘连性肠梗阻",
+        "警惕肠绞窄"
+      ],
+      "exams": [
+        {
+          "id": "axr",
+          "result": "立位腹平片见中下腹多个扩张小肠袢及阶梯状气液平面",
+          "displayName": "腹部 X 线摄影（腹平片）",
+          "timeCost": 15
+        },
+        {
+          "id": "abd_ct",
+          "result": "小肠粘连移行带伴近端肠管积液扩张，暂未见肠壁缺血坏死征",
+          "displayName": "腹部计算机断层扫描（腹部 CT）",
+          "timeCost": 30
+        },
+        {
+          "id": "cbc",
+          "result": "WBC 11.8×10⁹/L，中性粒细胞 80%",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "cmp",
+          "result": "血钾 3.4 mmol/L，血氯轻度偏低（呕吐丢失）",
+          "displayName": "电解质面板（电解质）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "asbo",
+          "label": "粘连性小肠梗阻（单纯性）",
+          "correct": true,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "acute_ge_surg",
+          "label": "急性胃肠炎",
+          "correct": false,
+          "primaryDept": "gastroenterology"
+        },
+        {
+          "id": "perf_peritonitis",
+          "label": "消化道穿孔伴弥漫性腹膜炎",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "pancreatitis_surg",
+          "label": "急性胰腺炎",
+          "correct": false,
+          "primaryDept": "gastroenterology"
+        },
+        {
+          "id": "cholecystitis_surg",
+          "label": "急性胆囊炎",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        }
+      ],
+      "correctDiagnosisId": "asbo",
+      "correctDrugIds": [
+        "ns_iv",
+        "octreotide"
+      ],
+      "decoyDrugIds": [
+        "metoclopramide",
+        "domperidone"
+      ],
+      "correctDeviceIds": [
+        "monitor_multi",
+        "infusion_pump"
+      ],
+      "handoffTip": "典型痛吐胀闭+腹部手术史+气液平面为粘连性肠梗阻：禁食胃肠减压+补液+奥曲肽减分泌，严禁胃复安/多潘立酮等促动力药以防穿孔，严密观察肠绞窄指征。",
+      "deteriorationStep": -11,
+      "deteriorationInterval": 45,
+      "baseCaseId": "gs_asbo_01",
+      "canBecomeCritical": true,
+      "chartType": "admission",
+      "formalChart": {
+        "demographics": "男，汉族，已婚；病史由本人陈述",
+        "chiefComplaintFormal": "阵发性腹痛、腹胀伴呕吐、停止排气排便 10 小时",
+        "presentIllness": "3 年前因急性化脓性阑尾炎行开腹切除术。10 小时前饱餐后突发脐周阵发性绞痛、渐进性腹胀及呕吐胃内容物与胆汁，至今未排气排便，无高热及血便。",
+        "pastHistory": "开腹阑尾切除术后 3 年",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，偶饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 37.0℃ P 94 次/分 R 20 次/分 BP 118/76 mmHg。全腹膨隆，右下腹见手术瘢痕，轻压痛无肌紧张反跳痛，肠鸣音亢进伴气过水声。",
+        "specialtyExam": "普外科：典型机械性肠梗阻四联征，暂未见绞窄性肠梗阻腹膜炎征象",
+        "auxExamsOnArrival": "立位腹平片见阶梯状气液平面；腹部 CT 示粘连移行带无绞窄；WBC 11.8×10⁹/L",
+        "preArrivalImpression": "粘连性小肠梗阻（单纯性）",
+        "arrivalPlanNote": "收入普外科病房；严格禁食水、持续胃肠减压、输液泵规范补液纠电解质及奥曲肽减少消化液分泌，严禁促胃肠动力药，动态评估中转手术指征【审】",
+        "recordSignedBy": "普外科值班医师（系统）",
+        "sourceNote": "改编自 WSES《粘连性小肠梗阻诊疗指南》普外科住培公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自 WSES《粘连性小肠梗阻诊疗指南》普外科住培公开教学病例，已去标识"
     }
   ],
   "hematology": [
@@ -9989,6 +13219,259 @@ window.CASES_DATA = {
         "sourceNote": "改编自天山医学院 TTP 公开病例，已去标识"
       },
       "sourceNote": "改编自天山医学院 TTP 公开病例，已去标识"
+    },
+    {
+      "id": "hem_megaloblastic_01",
+      "department": "hematology",
+      "title": "乏力牛肉舌伴手足麻木",
+      "sex": "male",
+      "ageRange": [
+        52,
+        72
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "大细胞性贫血",
+      "initialComplexity": -30,
+      "initialFace": "F2",
+      "chiefComplaint": "「这三个月越来越没劲，舌头光秃秃发红发疼，脚底板走路像踩棉花一样发麻。」",
+      "medicalRecord": "长期偏食、饮酒史；渐进性乏力头晕 3 月，伴舌乳头萎缩（牛肉舌）及双足远端麻木；血常规示大细胞性贫血（Hb 78 g/L，MCV 112 fL）伴轻度白细胞/血小板减低。",
+      "patientStatement": "「吃了俩月补铁药一点没涨血，反倒脚越来越麻、走路发飘。」",
+      "physicalExam": "T 36.5℃ P 90 次/分 R 17 次/分 BP 124/76 mmHg。贫血貌，巩膜轻度柠檬黄染，舌质红绛光滑（牛肉舌），双下肢远端音叉振动觉减弱。",
+      "faceProgression": [
+        "F2",
+        "F1",
+        "F3"
+      ],
+      "complexityProgression": [
+        -30,
+        -18,
+        -42
+      ],
+      "labelProgression": [
+        "大细胞性贫血",
+        "巨幼细胞性贫血",
+        "神经损害加重"
+      ],
+      "exams": [
+        {
+          "id": "cbc",
+          "result": "Hb 78 g/L，MCV 112 fL（大细胞性贫血），WBC 3.4×10⁹/L，Plt 92×10⁹/L",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "ferritin",
+          "result": "血清铁蛋白正常偏高（排除缺铁性贫血）",
+          "displayName": "血清铁蛋白（SF）",
+          "timeCost": 20
+        },
+        {
+          "id": "hepatic",
+          "result": "间接胆红素轻度升高（原位溶血所致轻度黄染）",
+          "displayName": "肝功能（肝功）",
+          "timeCost": 20
+        },
+        {
+          "id": "marrow",
+          "result": "骨髓红系显著巨幼样变（老浆幼核），粒系巨型变",
+          "displayName": "骨髓穿刺检查（骨穿）",
+          "timeCost": 40
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "megaloblastic_anemia",
+          "label": "巨幼细胞性贫血（叶酸/B12 缺乏）",
+          "correct": true,
+          "primaryDept": "hematology"
+        },
+        {
+          "id": "ida_hem",
+          "label": "缺铁性贫血",
+          "correct": false,
+          "primaryDept": "hematology"
+        },
+        {
+          "id": "mds_hem",
+          "label": "骨髓增生异常综合征（MDS）",
+          "correct": false,
+          "primaryDept": "hematology"
+        },
+        {
+          "id": "acute_leukemia_hem",
+          "label": "急性白血病",
+          "correct": false,
+          "primaryDept": "hematology"
+        },
+        {
+          "id": "cirrhosis_hem",
+          "label": "失代偿期肝硬化脾亢",
+          "correct": false,
+          "primaryDept": "hepatobiliary"
+        }
+      ],
+      "correctDiagnosisId": "megaloblastic_anemia",
+      "correctDrugIds": [
+        "folic_acid",
+        "vit_b12"
+      ],
+      "decoyDrugIds": [
+        "ferrous_sulfate",
+        "aspirin"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "MCV >100 fL+牛肉舌+手足麻木（深感觉减退）为典型巨幼细胞性贫血；必须叶酸与维生素 B12 同补（单补叶酸会加重脊髓亚急性联合变性），铁蛋白正常勿盲目补铁。",
+      "deteriorationStep": -7,
+      "deteriorationInterval": 55,
+      "baseCaseId": "hem_megaloblastic_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "乏力、头晕伴舌痛及双足麻木 3 个月",
+        "presentIllness": "3 个月来无明显失血史渐进性乏力、活动后心悸，伴食欲下降、舌面发红疼痛及双下肢远端针刺麻木感。外院自服铁剂 2 个月无效，查血常规示大细胞性三系减低。",
+        "pastHistory": "慢性萎缩性胃炎史；否认消化道出血史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "长期少食新鲜蔬菜，喜饮酒及浓茶",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.5℃ P 90 次/分 BP 124/76 mmHg。贫血貌，牛肉舌，双下肢远端深感觉及振动觉减退，Romberg 征弱阳性。",
+        "specialtyExam": "血液科：典型巨幼贫合并亚急性脊髓联合变性早期表现",
+        "auxExamsOnArrival": "Hb 78 g/L，MCV 112 fL，血清叶酸及 VitB12 明显降低，铁蛋白正常，骨穿见巨幼红细胞",
+        "preArrivalImpression": "巨幼细胞性贫血（叶酸及维生素 B12 混合缺乏）",
+        "arrivalPlanNote": "立即予维生素 B12 肌注联合叶酸口服规范补充（严防单用叶酸加重神经损伤），戒酒改善膳食并监测网织红细胞回升及血钾【审】",
+        "recordSignedBy": "血液科门诊医师（系统）",
+        "sourceNote": "改编自《临床血液学教学病例》巨幼细胞性贫血公开病例，已去标识"
+      },
+      "sourceNote": "改编自《临床血液学教学病例》巨幼细胞性贫血公开病例，已去标识"
+    },
+    {
+      "id": "hem_warfarin_bleed_01",
+      "department": "hematology",
+      "title": "服抗凝药后牙龈出血大片瘀斑",
+      "sex": "male",
+      "ageRange": [
+        60,
+        76
+      ],
+      "critical": true,
+      "needsAdmission": true,
+      "initialLabel": "抗凝过量出血危象",
+      "initialComplexity": -92,
+      "initialFace": "F7",
+      "chiefComplaint": "「吃华法林三个月没查凝血，这两天牙龈止不住血，浑身冒出大片紫青瘀斑，还解了暗红尿。」",
+      "medicalRecord": "下肢 DVT 术后长期口服华法林，未规律复查 INR；近 2 天牙龈持续渗血、全身大片瘀斑伴肉眼血尿，急查 INR 10.6（危急值）。",
+      "patientStatement": "「嘴里老有血腥味漱不净，大腿上没碰着就肿起一大块紫包，有点头晕。」",
+      "physicalExam": "T 36.5℃ P 104 次/分 R 20 次/分 BP 98/62 mmHg。面色苍白，口腔牙龈持续渗血，四肢躯干多处大片瘀斑血肿，神清，无局灶神经体征。",
+      "faceProgression": [
+        "F7",
+        "F5",
+        "F3"
+      ],
+      "complexityProgression": [
+        -92,
+        -66,
+        -34
+      ],
+      "labelProgression": [
+        "抗凝过量出血危象",
+        "逆转抗凝中",
+        "出血趋止"
+      ],
+      "exams": [
+        {
+          "id": "pt_inr",
+          "result": "PT >70 s，INR 10.6（严重抗凝过量危急值）",
+          "displayName": "凝血酶原时间/国际标准化比值（PT/INR）",
+          "timeCost": 20
+        },
+        {
+          "id": "coag",
+          "result": "APTT 64 s，FIB 2.3 g/L，维生素 K 依赖凝血因子极度减低",
+          "displayName": "凝血功能（凝血）",
+          "timeCost": 20
+        },
+        {
+          "id": "cbc",
+          "result": "Hb 86 g/L（较前下降），Plt 185×10⁹/L（排除血小板减少）",
+          "displayName": "血常规（CBC）",
+          "timeCost": 15
+        },
+        {
+          "id": "ua",
+          "result": "尿潜血 3+，满视野红细胞",
+          "displayName": "尿常规（UA）",
+          "timeCost": 15
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "warfarin_overdose",
+          "label": "华法林抗凝过量伴活动性出血",
+          "correct": true,
+          "primaryDept": "hematology"
+        },
+        {
+          "id": "itp_bleed",
+          "label": "原发免疫性血小板减少症（ITP）",
+          "correct": false,
+          "primaryDept": "hematology"
+        },
+        {
+          "id": "ttp_bleed",
+          "label": "血栓性血小板减少性紫癜（TTP）",
+          "correct": false,
+          "primaryDept": "hematology"
+        },
+        {
+          "id": "liver_fail_bleed",
+          "label": "急性肝衰竭凝血障碍",
+          "correct": false,
+          "primaryDept": "hepatobiliary"
+        },
+        {
+          "id": "dic_bleed",
+          "label": "弥散性血管内凝血（DIC）",
+          "correct": false,
+          "primaryDept": "hematology"
+        }
+      ],
+      "correctDiagnosisId": "warfarin_overdose",
+      "correctDrugIds": [
+        "vitamin_k1"
+      ],
+      "decoyDrugIds": [
+        "warfarin",
+        "heparin",
+        "aspirin"
+      ],
+      "correctDeviceIds": [
+        "monitor_multi"
+      ],
+      "handoffTip": "华法林致 INR ≥10 伴活动性出血：立即停用华法林，缓慢静注维生素 K1 并联系输注 PCC/新鲜冰冻血浆紧急逆转，严禁续用华法林/肝素/阿司匹林。",
+      "deteriorationStep": -12,
+      "deteriorationInterval": 35,
+      "baseCaseId": "hem_warfarin_bleed_01",
+      "canBecomeCritical": false,
+      "chartType": "admission",
+      "formalChart": {
+        "demographics": "男，汉族，已婚；病史由本人及家属陈述",
+        "chiefComplaintFormal": "口服华法林未监测，牙龈渗血伴皮肤大片瘀斑、血尿 2 天",
+        "presentIllness": "3 月前因右下肢深静脉血栓形成长期口服华法林，未定期监测 INR，近期合并服药后 2 天前突发牙龈持续出血、四肢大片瘀斑及肉眼血尿，伴头晕心悸。",
+        "pastHistory": "右下肢深静脉血栓形成 3 月；高血压 5 年",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "偶饮酒，饮食不规律",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "否认遗传性出血病史",
+        "physicalExam": "T 36.5℃ P 104 次/分 R 20 次/分 BP 98/62 mmHg。贫血貌，牙龈渗血，四肢及躯干大片瘀斑，神经系统查体暂阴性（警惕颅内出血）。",
+        "specialtyExam": "血液科：华法林过量致重度凝血障碍，血小板计数正常",
+        "auxExamsOnArrival": "INR 10.6，PT >70 s，Hb 86 g/L，Plt 185×10⁹/L，尿红细胞满视野",
+        "preArrivalImpression": "华法林抗凝过量伴多部位活动性出血",
+        "arrivalPlanNote": "立即停华法林、心电监护；缓慢静脉注射维生素 K1 拮抗，并备新鲜冰冻血浆/凝血酶原复合物紧急逆转，密切监测 INR 及意识防颅内出血【审】",
+        "recordSignedBy": "血液科值班医师（系统）",
+        "sourceNote": "改编自《华法林抗凝治疗中国专家共识》抗凝过量出血公开教学病例，已去标识"
+      },
+      "sourceNote": "改编自《华法林抗凝治疗中国专家共识》抗凝过量出血公开教学病例，已去标识"
     }
   ],
   "psychiatry": [
@@ -10663,6 +14146,253 @@ window.CASES_DATA = {
         "sourceNote": "教学改编，非公开原始病例"
       },
       "sourceNote": "教学改编，非公开原始病例"
+    },
+    {
+      "id": "psy_bipolar_mania_01",
+      "department": "psychiatry",
+      "title": "情绪高涨话多彻夜不眠",
+      "sex": "male",
+      "ageRange": [
+        20,
+        34
+      ],
+      "critical": false,
+      "needsAdmission": true,
+      "initialLabel": "兴奋躁动不眠",
+      "initialComplexity": -52,
+      "initialFace": "F4",
+      "chiefComplaint": "「（家属代诉）这一周他每天只睡两小时却精力爆棚，滔滔不绝吹大牛、乱刷卡投资，劝两句就发火。」",
+      "medicalRecord": "既往有抑郁发作史；近 1 周持续情绪高涨、思维奔逸、夸大观念、睡眠需求骤减、冲动消费与易激惹，无明确幻觉；甲功及头颅影像正常。",
+      "patientStatement": "「我脑子前所未有地清醒，马上要做成几个亿的项目，真不知道家里人拉我来医院干嘛！」",
+      "physicalExam": "T 36.6℃ P 92 次/分 R 18 次/分 BP 128/80 mmHg。语速极快、声调高亢、随境转移，情绪高涨具感染力但易激惹，自知力缺失，无肌强直高热。",
+      "faceProgression": [
+        "F4",
+        "F2",
+        "F5"
+      ],
+      "complexityProgression": [
+        -52,
+        -32,
+        -68
+      ],
+      "labelProgression": [
+        "兴奋躁动不眠",
+        "双相躁狂控制中",
+        "躁动冲动升级"
+      ],
+      "exams": [
+        {
+          "id": "tsh",
+          "result": "TSH 正常（排除甲亢所致兴奋躁动）",
+          "displayName": "促甲状腺激素（TSH）",
+          "timeCost": 20
+        },
+        {
+          "id": "ft4",
+          "result": "FT4 正常",
+          "displayName": "游离甲状腺素（FT4）",
+          "timeCost": 20
+        },
+        {
+          "id": "head_ct",
+          "result": "颅内未见器质性病变",
+          "displayName": "头颅计算机断层扫描（头颅 CT）",
+          "timeCost": 25
+        },
+        {
+          "id": "renal",
+          "result": "肾功能正常（碳酸锂用药前基线）",
+          "displayName": "肾功能（BUN/Cr）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "bipolar_mania",
+          "label": "双相情感障碍（躁狂发作）",
+          "correct": true,
+          "primaryDept": "psychiatry"
+        },
+        {
+          "id": "major_depression",
+          "label": "单相抑郁发作",
+          "correct": false,
+          "primaryDept": "psychiatry"
+        },
+        {
+          "id": "hyperthyroid_psy",
+          "label": "甲状腺功能亢进所致精神障碍",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "delirium_psy",
+          "label": "急性谵妄状态",
+          "correct": false,
+          "primaryDept": "psychiatry"
+        },
+        {
+          "id": "gad_psy",
+          "label": "广泛性焦虑障碍",
+          "correct": false,
+          "primaryDept": "psychiatry"
+        }
+      ],
+      "correctDiagnosisId": "bipolar_mania",
+      "correctDrugIds": [
+        "lithium",
+        "olanzapine"
+      ],
+      "decoyDrugIds": [
+        "fluoxetine",
+        "sertraline"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "双相躁狂首选心境稳定剂（碳酸锂）联合非典型抗精神病药（奥氮平），严禁单用 SSRI 抗抑郁药（氟西汀/舍曲林）以免诱发转躁恶化，需查甲功排躯体病因。",
+      "deteriorationStep": -9,
+      "deteriorationInterval": 50,
+      "baseCaseId": "psy_bipolar_mania_01",
+      "canBecomeCritical": false,
+      "chartType": "admission",
+      "formalChart": {
+        "demographics": "男，汉族，未婚；病史由家属及本人共同陈述",
+        "chiefComplaintFormal": "情绪高涨、话多、睡眠需求显著减少伴冲动消费 1 周",
+        "presentIllness": "1 周前无明显诱因突发极度兴奋话多，自夸能力超群能拯救公司，每晚仅睡 2–3 小时仍精力充沛，四处借钱盲目投资，稍受劝阻即勃然大怒。既往 1 年前曾有持续 1 月情绪低落史。",
+        "pastHistory": "1 年前曾有短暂抑郁发作史（未规律诊治）；否认物质滥用",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "未婚",
+        "familyHistory": "姑母有情感障碍病史",
+        "physicalExam": "T 36.6℃ P 92 次/分 BP 128/80 mmHg。衣着鲜艳，语速极快、思维奔逸，情感高涨且易激惹，自知力缺乏。",
+        "specialtyExam": "精神检查：典型三高症状（情感高涨、思维奔逸、意志行为增强），定向力完整",
+        "auxExamsOnArrival": "TSH/FT4 正常，头颅 CT 阴性，肾功电解质基线正常",
+        "preArrivalImpression": "双相情感障碍，目前为躁狂发作",
+        "arrivalPlanNote": "收治精神科病房防冲动与财产风险；予碳酸锂联合奥氮平规范稳境控制急性躁狂，严禁单用抗抑郁药，定期监测血锂浓度及甲功肾功【审】",
+        "recordSignedBy": "精神科值班医师（系统）",
+        "sourceNote": "改编自《中国双相障碍防治指南》精神科公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国双相障碍防治指南》精神科公开临床教学病例，已去标识"
+    },
+    {
+      "id": "psy_panic_01",
+      "department": "psychiatry",
+      "title": "突发心慌胸闷强烈濒死感",
+      "sex": "female",
+      "ageRange": [
+        24,
+        40
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "突发濒死惊恐",
+      "initialComplexity": -26,
+      "initialFace": "F3",
+      "chiefComplaint": "「开会时突然心跳狂飙、透不过气、大汗发抖，觉得马上要猝死了，二十分钟后又自己好了。」",
+      "medicalRecord": "反复无预警突发剧烈心悸、胸闷窒息感、手抖大汗及强烈濒死感 3 个月，每次 15–20 分钟自限；多次急诊心电图、肌钙蛋白及甲功均正常，因恐惧再发不敢乘地铁。",
+      "patientStatement": "「查了三次心脏都没毛病，可每次发作都真像要死掉一样，现在出门就害怕。」",
+      "physicalExam": "T 36.5℃ P 86 次/分 R 18 次/分 BP 120/76 mmHg。神清，神情紧张，呼吸略促，心肺听诊无杂音及啰音，甲状腺不大，现实检验能力完好。",
+      "faceProgression": [
+        "F3",
+        "F1",
+        "F3"
+      ],
+      "complexityProgression": [
+        -26,
+        -14,
+        -34
+      ],
+      "labelProgression": [
+        "突发濒死惊恐",
+        "惊恐障碍",
+        "预期焦虑加重"
+      ],
+      "exams": [
+        {
+          "id": "ecg",
+          "result": "窦性心律，未见 ST-T 缺血及恶性心律失常",
+          "displayName": "心电图（ECG）",
+          "timeCost": 10
+        },
+        {
+          "id": "ctn",
+          "result": "肌钙蛋白阴性（排除急性冠脉综合征）",
+          "displayName": "肌钙蛋白（cTn）",
+          "timeCost": 20
+        },
+        {
+          "id": "tsh",
+          "result": "TSH 正常（排除甲状腺功能亢进）",
+          "displayName": "促甲状腺激素（TSH）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "panic_disorder",
+          "label": "惊恐障碍（急性焦虑发作）",
+          "correct": true,
+          "primaryDept": "psychiatry"
+        },
+        {
+          "id": "acs_panic",
+          "label": "急性冠脉综合征",
+          "correct": false,
+          "primaryDept": "cardiology"
+        },
+        {
+          "id": "pe_panic",
+          "label": "急性肺栓塞",
+          "correct": false,
+          "primaryDept": "pulmonology"
+        },
+        {
+          "id": "hyperthyroid_panic",
+          "label": "甲状腺功能亢进症",
+          "correct": false,
+          "primaryDept": "endocrinology"
+        },
+        {
+          "id": "schizophrenia_panic",
+          "label": "精神分裂症",
+          "correct": false,
+          "primaryDept": "psychiatry"
+        }
+      ],
+      "correctDiagnosisId": "panic_disorder",
+      "correctDrugIds": [
+        "escitalopram",
+        "alprazolam"
+      ],
+      "decoyDrugIds": [
+        "nitroglycerin",
+        "amiodarone"
+      ],
+      "correctDeviceIds": [
+        "ecg_machine"
+      ],
+      "handoffTip": "先以心电图、肌钙蛋白和甲功稳妥排除心肺/内分泌器质性急症；确诊惊恐障碍予 SSRI（艾司西酞普兰）长期治本+短期小剂量阿普唑仑救急，并配合 CBT 认知行为治疗。",
+      "deteriorationStep": -6,
+      "deteriorationInterval": 60,
+      "baseCaseId": "psy_panic_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "反复突发心悸、窒息感伴强烈濒死感 3 个月",
+        "presentIllness": "3 个月前在会议室无明显诱因突发心跳剧烈、憋气、大汗颤抖及强烈濒死感，约 15–20 分钟自行缓解。此后每周发作 2–3 次，伴明显预期焦虑及回避地铁等封闭场所，多次急诊心肺及甲功检查均阴性。",
+        "pastHistory": "否认冠心病、哮喘及甲状腺疾病史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "工作压力大，偶饮浓咖啡",
+        "maritalObstetricHistory": "已婚；月经规律",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.5℃ P 86 次/分 BP 120/76 mmHg。焦虑面容，心律齐无杂音，双肺清，自知力与现实检验能力完好。",
+        "specialtyExam": "精神检查：典型急性惊恐发作伴预期焦虑与场所回避，无幻觉妄想",
+        "auxExamsOnArrival": "ECG 窦性心律正常，cTn 阴性，TSH 正常",
+        "preArrivalImpression": "惊恐障碍",
+        "arrivalPlanNote": "排除器质性心肺急症后，予艾司西酞普兰小剂量起始巩固治本，短期按需小剂量阿普唑仑缓解急性惊恐，联合 CBT 呼吸放松与认知重建【审】",
+        "recordSignedBy": "精神科门诊医师（系统）",
+        "sourceNote": "改编自《中国焦虑障碍防治指南》惊恐障碍公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国焦虑障碍防治指南》惊恐障碍公开临床教学病例，已去标识"
     }
   ],
   "hepatobiliary": [
@@ -11462,6 +15192,255 @@ window.CASES_DATA = {
         "sourceNote": "教学虚构"
       },
       "sourceNote": "教学虚构"
+    },
+    {
+      "id": "hep_dili_01",
+      "department": "hepatobiliary",
+      "title": "服中药偏方后尿黄乏力",
+      "sex": "female",
+      "ageRange": [
+        38,
+        58
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "药源性肝损伤",
+      "initialComplexity": -32,
+      "initialFace": "F3",
+      "chiefComplaint": "「吃了一个月祛风湿中药偏方，这两周小便像浓茶一样黄，人乏力没胃口。」",
+      "medicalRecord": "因关节酸痛自服不明成分草药偏方 1 个月，近 2 周乏力纳差、尿黄伴轻度巩膜黄染；ALT 320 U/L、AST 240 U/L、TBil 58 μmol/L，乙丙肝阴性，凝血正常，RUCAM 评分支持药物性肝损伤。",
+      "patientStatement": "「听说纯中药没副作用才吃的，没想到把肝指标吃高这么多，现在赶紧停了还来得及吗？」",
+      "physicalExam": "T 36.5℃ P 76 次/分 R 16 次/分 BP 118/74 mmHg。神清，皮肤巩膜轻度黄染，无肝掌蜘蛛痣，腹软无压痛，肝脾未触及，无腹水。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -32,
+        -18,
+        -46
+      ],
+      "labelProgression": [
+        "药源性肝损伤",
+        "药物性肝损伤（DILI）",
+        "黄疸加重"
+      ],
+      "exams": [
+        {
+          "id": "hepatic",
+          "result": "ALT 320 U/L，AST 240 U/L，TBil 58 μmol/L，ALP 148 U/L（肝细胞损伤型）",
+          "displayName": "肝功能（肝功）",
+          "timeCost": 20
+        },
+        {
+          "id": "coag",
+          "result": "INR 1.05，PTA 90%（暂无急性肝衰竭倾向）",
+          "displayName": "凝血功能（凝血）",
+          "timeCost": 20
+        },
+        {
+          "id": "us_abd",
+          "result": "肝脏形态大小正常，肝内外胆管未见扩张及结石",
+          "displayName": "腹部超声检查（腹部 US）",
+          "timeCost": 20
+        },
+        {
+          "id": "ana",
+          "result": "自身免疫性肝病抗体谱阴性",
+          "displayName": "抗核抗体（ANA）",
+          "timeCost": 25
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "dili",
+          "label": "药物性肝损伤（DILI，中度）",
+          "correct": true,
+          "primaryDept": "hepatobiliary"
+        },
+        {
+          "id": "chb_dili",
+          "label": "慢性乙型肝炎活动",
+          "correct": false,
+          "primaryDept": "hepatobiliary"
+        },
+        {
+          "id": "pbc_dili",
+          "label": "原发性胆汁性胆管炎",
+          "correct": false,
+          "primaryDept": "hepatobiliary"
+        },
+        {
+          "id": "cholangitis_dili",
+          "label": "急性梗阻性化脓性胆管炎",
+          "correct": false,
+          "primaryDept": "hepatobiliary"
+        },
+        {
+          "id": "aclf_dili",
+          "label": "急性肝衰竭伴肝性脑病",
+          "correct": false,
+          "primaryDept": "hepatobiliary"
+        }
+      ],
+      "correctDiagnosisId": "dili",
+      "correctDrugIds": [
+        "polyene_phosphatidyl",
+        "ursodeoxycholic"
+      ],
+      "decoyDrugIds": [
+        "acetaminophen",
+        "rifampicin"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "DILI 处理首要原则是立即停用可疑损肝药物/偏方（RUCAM 评估因果关系），予多烯磷脂酰胆碱/熊去氧胆酸保肝退黄，严禁再用对乙酰氨基酚或利福平等肝毒药并随访凝血防肝衰。",
+      "deteriorationStep": -8,
+      "deteriorationInterval": 55,
+      "baseCaseId": "hep_dili_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "自服中药偏方 1 月，乏力、纳差伴尿黄 2 周",
+        "presentIllness": "1 月前因膝关节酸痛自行服用成分不明祛风湿草药偏方，2 周前出现乏力、厌油纳差及尿色如浓茶，无发热腹痛。外院查肝酶及胆红素显著升高，病毒性肝炎指标阴性，RUCAM 评估为很可能 DILI。",
+        "pastHistory": "否认乙肝、丙肝及饮酒史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒，近期服用不明成分草药",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.5℃ P 76 次/分 BP 118/74 mmHg。皮肤巩膜轻度黄染，腹平软无压痛，Murphy 征（-），无扑翼样震颤。",
+        "specialtyExam": "肝胆内科：典型中度药物性肝损伤，凝血正常暂未达肝衰竭",
+        "auxExamsOnArrival": "ALT 320 U/L，AST 240 U/L，TBil 58 μmol/L，INR 1.05，腹部超声排胆道梗阻，病毒及自免抗体阴性",
+        "preArrivalImpression": "药物性肝损伤（DILI，草药相关，中度）",
+        "arrivalPlanNote": "立即永久停用一切可疑草药及保健品；予多烯磷脂酰胆碱联合熊去氧胆酸抗炎保肝退黄，禁用肝毒性药物，每周监测肝功与 INR 防进展为急性肝衰竭【审】",
+        "recordSignedBy": "肝胆内科门诊医师（系统）",
+        "sourceNote": "改编自《中国药物性肝损伤诊治指南（2023）》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《中国药物性肝损伤诊治指南（2023）》公开临床教学病例，已去标识"
+    },
+    {
+      "id": "hep_pbc_01",
+      "department": "hepatobiliary",
+      "title": "中年女性乏力黄疸皮肤瘙痒",
+      "sex": "female",
+      "ageRange": [
+        44,
+        62
+      ],
+      "critical": false,
+      "needsAdmission": false,
+      "initialLabel": "胆汁淤积伴瘙痒",
+      "initialComplexity": -34,
+      "initialFace": "F3",
+      "chiefComplaint": "「这两个月浑身痒得晚上睡不着，眼白和小便都发黄，查肝功说碱性磷酸酶特别高。」",
+      "medicalRecord": "中年女性，乏力、皮肤顽固性瘙痒伴轻中度黄疸 2 月，无腹痛发热；ALP、GGT 显著升高（3–5 倍 ULN），抗线粒体抗体 AMA-M2 强阳性，MRCP 排胆道梗阻。",
+      "patientStatement": "「腿和胳膊挠得到处是血道子，拍了磁共振说胆管没堵也没石头，怎么还发黄？」",
+      "physicalExam": "T 36.5℃ P 78 次/分 R 16 次/分 BP 118/74 mmHg。皮肤及巩膜轻中度黄染，四肢可见多处抓痕，腹软无压痛，Murphy 征阴性，肝脾未及。",
+      "faceProgression": [
+        "F3",
+        "F2",
+        "F4"
+      ],
+      "complexityProgression": [
+        -34,
+        -22,
+        -46
+      ],
+      "labelProgression": [
+        "胆汁淤积伴瘙痒",
+        "原发性胆汁性胆管炎",
+        "胆汁淤积加重"
+      ],
+      "exams": [
+        {
+          "id": "hepatic",
+          "result": "ALP 345 U/L（>3×ULN），GGT 480 U/L，TBil 68 μmol/L，DBil 46 μmol/L",
+          "displayName": "肝功能（肝功）",
+          "timeCost": 20
+        },
+        {
+          "id": "ana",
+          "result": "ANA 1:320（核颗粒型），抗线粒体抗体 AMA-M2 强阳性",
+          "displayName": "抗核抗体（ANA）",
+          "timeCost": 25
+        },
+        {
+          "id": "mrcp",
+          "result": "肝内外胆管未见扩张、结石或占位梗阻（排除胆道梗阻）",
+          "displayName": "磁共振胰胆管成像（MRCP）",
+          "timeCost": 30
+        },
+        {
+          "id": "coag",
+          "result": "INR 1.08（凝血功能尚正常）",
+          "displayName": "凝血功能（凝血）",
+          "timeCost": 20
+        }
+      ],
+      "diagnosisOptions": [
+        {
+          "id": "pbc",
+          "label": "原发性胆汁性胆管炎（PBC）",
+          "correct": true,
+          "primaryDept": "hepatobiliary"
+        },
+        {
+          "id": "choledocholithiasis",
+          "label": "胆总管结石梗阻性黄疸",
+          "correct": false,
+          "primaryDept": "general_surgery"
+        },
+        {
+          "id": "chb_jaundice",
+          "label": "慢性乙型肝炎急性发作",
+          "correct": false,
+          "primaryDept": "hepatobiliary"
+        },
+        {
+          "id": "urticaria_itch",
+          "label": "慢性荨麻疹",
+          "correct": false,
+          "primaryDept": "dermatology"
+        },
+        {
+          "id": "dili_only",
+          "label": "对乙酰氨基酚急性中毒性肝衰",
+          "correct": false,
+          "primaryDept": "hepatobiliary"
+        }
+      ],
+      "correctDiagnosisId": "pbc",
+      "correctDrugIds": [
+        "ursodeoxycholic"
+      ],
+      "decoyDrugIds": [
+        "acetaminophen",
+        "rifampicin"
+      ],
+      "correctDeviceIds": [],
+      "handoffTip": "中年女性+瘙痒+ALP/GGT 显著升高+AMA-M2 阳性且 MRCP 排梗阻即可确诊 PBC；一线终身规范口服熊去氧胆酸（UDCA），避免肝毒性药物。",
+      "deteriorationStep": -8,
+      "deteriorationInterval": 55,
+      "baseCaseId": "hep_pbc_01",
+      "canBecomeCritical": false,
+      "chartType": "outpatient",
+      "formalChart": {
+        "chiefComplaintFormal": "乏力、皮肤瘙痒伴尿黄、目黄 2 个月",
+        "presentIllness": "2 个月前起渐进性全身皮肤瘙痒（夜间加重）、乏力及尿色深黄，无发热寒战、无右上腹绞痛、无陶土便。查 ALP、GGT 显著升高，AMA-M2 强阳性，MRCP 未见肝内外胆管扩张梗阻。",
+        "pastHistory": "否认乙肝丙肝病史及近期肝毒药物/偏方服药史",
+        "allergyHistory": "否认药物过敏",
+        "personalHistory": "不吸烟，不饮酒",
+        "maritalObstetricHistory": "已婚已育",
+        "familyHistory": "无特殊",
+        "physicalExam": "T 36.5℃ P 78 次/分 BP 118/74 mmHg。皮肤巩膜中度黄染，四肢多处抓痕，腹平软，Murphy 征（-），无腹水征。",
+        "specialtyExam": "肝胆内科：典型肝内胆汁淤积表现，满足 PBC 指南 3 条中 2 条确诊标准",
+        "auxExamsOnArrival": "ALP 345 U/L，GGT 480 U/L，TBil 68 μmol/L，AMA-M2（+++），MRCP 排大胆管梗阻",
+        "preArrivalImpression": "原发性胆汁性胆管炎（PBC）",
+        "arrivalPlanNote": "一线予熊去氧胆酸（UDCA 13–15 mg/kg/d）长期规范口服改善胆汁淤积并延缓肝纤维化，忌肝毒药，每 3–6 月评估生化应答【审】",
+        "recordSignedBy": "肝胆内科门诊医师（系统）",
+        "sourceNote": "改编自《原发性胆汁性胆管炎诊疗指南》公开临床教学病例，已去标识"
+      },
+      "sourceNote": "改编自《原发性胆汁性胆管炎诊疗指南》公开临床教学病例，已去标识"
     }
   ]
 };
