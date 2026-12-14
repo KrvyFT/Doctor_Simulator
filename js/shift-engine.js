@@ -199,6 +199,11 @@
                     }
                 }
             });
+            // Scheduled events run before patients tick, so a legacy follow-up that
+            // became due inside an open monitoring window was deferred instead of
+            // spawning a clone. Resolve those now: the monitor of the same discharge
+            // cycle has advanced for this step and may have recalled the original.
+            resolveDeferredFollowups();
             // check waiting queue
             assignWaitingPatients();
         }

@@ -341,10 +341,10 @@ test("a return with no free bed waits in the queue and is counted once when a be
 });
 
 // ---------------------------------------------------------------------------
-// E. Legacy follow-up compatibility (characterisation of current behaviour)
+// E. Legacy follow-up compatibility
 // ---------------------------------------------------------------------------
 
-test("legacy follow-up scheduled inside the monitoring window duplicates a returned patient (known limitation)", () => {
+test("a legacy follow-up due inside the monitoring window defers and never duplicates the returned patient", () => {
     const game = createGame();
     resetRun(game);
     const state = game.state;
@@ -355,8 +355,10 @@ test("legacy follow-up scheduled inside the monitoring window duplicates a retur
 
     // Deterministic legacy follow-up fired at the exact monitor deadline.
     game.run("addScheduledEvent")("followup", 745, {
+        cycleId: live.dischargeCycleId,
         snapshot: {
             sourceUid: patient.uid,
+            cycleId: live.dischargeCycleId,
             name: live.name,
             age: live.age,
             sex: live.sex,
@@ -375,14 +377,18 @@ test("legacy follow-up scheduled inside the monitoring window duplicates a retur
     const liveForCase = state.patients.filter(item =>
         item.caseId === patient.caseId && (item.status === "active" || item.status === "waiting")
     );
-    // Current behaviour: spawnFollowup only checks for a live patient, and the
-    // scheduled event is processed before the monitor tick, so both a returned
-    // patient and a legacy follow-up copy end up alive for the same case.
-    // This test pins that behaviour; if the collision is fixed, update it.
+    // The monitor triggered, so the original patient is back; the legacy
+    // follow-up of that same discharge cycle must not add a second record.
     assert.equal(state.returnHospitalCount, 1);
-    assert.equal(liveForCase.length, 2);
-    assert.equal(liveForCase.filter(item => item.isReturned).length, 1);
-    assert.equal(liveForCase.filter(item => item.isFollowup).length, 1);
+    assert.equal(liveForCase.length, 1, "one live record for one discharge cycle");
+    assert.equal(liveForCase[0].uid, patient.uid);
+    assert.equal(liveForCase[0].isReturned, true);
+    assert.equal(liveForCase.filter(item => item.isFollowup).length, 0);
+    assert.equal(
+        state.scheduledEvents.filter(event => event.type === "followup").length,
+        0,
+        "the superseded follow-up must not stay pending"
+    );
 });
 
 // ---------------------------------------------------------------------------
