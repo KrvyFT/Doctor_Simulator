@@ -69,5 +69,6 @@
             notifQueue: [],
             encyclopedia: {},
             activeRunSnapshot: null,
+            tutorialPromptSeen: false,
             endedEarly: false
         };

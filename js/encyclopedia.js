@@ -141,8 +141,12 @@
                     </div>
                 </div>`;
             document.getElementById('btnEncyclopediaBack').addEventListener('click', () => {
-                gameState.screen = 'menu';
-                renderScreen();
+                if (typeof transitionToScreen === 'function') {
+                    transitionToScreen('menu', 'back');
+                } else {
+                    gameState.screen = 'menu';
+                    renderScreen();
+                }
             });
             container.querySelectorAll('[data-encyclopedia-id]').forEach(button => {
                 button.addEventListener('click', () => openEncyclopediaEntry(button.dataset.encyclopediaId));

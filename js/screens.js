@@ -70,6 +70,545 @@
             return clock ? `${dept} · ${shiftLabel} · ${clock}` : `${dept} · ${shiftLabel}`;
         }
 
+        const TUTORIAL_STEPS = [
+            {
+                id: 'header_notif',
+                badge: '模块 1 · 顶栏与通知',
+                title: '值班时钟、班次与顶栏通知',
+                selector: '.game-header',
+                mobileDrawer: 'close',
+                centered: false,
+                bodyHtml: `
+                    <ul class="tutorial-bullet-list">
+                        <li><strong>时钟与班次</strong>：白班 <code>08:00–17:00</code>、夜班 <code>17:00–次日 08:00</code>。到点仍有未稳定危重患者会自动进入加班。</li>
+                        <li><strong>顶栏通知</strong>：检查回报、病情变化、手术完成与返院警示都会在此弹出；点击可直达患者或查看明细，<strong>全端支持左/右划手势隐去通知</strong>。</li>
+                        <li><strong>随时重看</strong>：点击顶栏右侧 <code>?</code> 图标，或在「设置」中随时可再次打开本教程。</li>
+                    </ul>`
+            },
+            {
+                id: 'slots',
+                badge: '模块 2 · 诊室与病房',
+                title: '诊室 / 病房床位与严重度信号',
+                selector: '.right-slots',
+                mobileDrawer: 'close',
+                centered: false,
+                bodyHtml: `
+                    <ul class="tutorial-bullet-list">
+                        <li><strong>分区职责</strong>：上方为门诊（夜班为急诊留观），下方为住院病房；点击任意患者格子即可查看病历并处置。</li>
+                        <li><strong>颜色与表情</strong>：卡片底色从<strong>浅绿 → 黄 → 橙 → 红</strong>代表病情逐步加重，红色脉冲闪烁代表<strong>危重倒计时</strong>。</li>
+                        <li><strong>状态徽章</strong>：蓝色<code>手术中</code>标示术中占位与预计回床时间；红色左边条标示离院后<code>恶化返院</code>患者。</li>
+                    </ul>`
+            },
+            {
+                id: 'narrative',
+                badge: '模块 3 · 病历与查体',
+                title: '患者详情、查体与医学缩写',
+                selector: '#narrativeScroll',
+                mobileDrawer: 'open',
+                centered: false,
+                bodyHtml: `
+                    <ul class="tutorial-bullet-list">
+                        <li><strong>病历与查体</strong>：先阅读病历与患者自述，点击「查体（10分钟）」获取体格检查线索，留意下方<strong>复杂度</strong>与危重倒计时。</li>
+                        <li><strong>医学缩写释义</strong>：病历与检查报告中带虚线下划线的英文缩写（如 <code>ECG</code>、<code>CT</code>、<code>BNP</code>）均可直接点击查看中文解释。</li>
+                        <li><strong>移动端手势</strong>：在手机与 iPad 竖屏下，可下拉顶部灰条关闭患者抽屉，关闭时底栏会同步滑回。</li>
+                    </ul>`
+            },
+            {
+                id: 'actions',
+                badge: '模块 4 · 核心诊疗键',
+                title: '标准临床诊疗操作流程',
+                selector: '#patientActionButtons',
+                mobileDrawer: 'open',
+                centered: false,
+                bodyHtml: `
+                    <ul class="tutorial-bullet-list">
+                        <li><strong>推荐顺序</strong>：<code>开具检查</code> 收集客观依据 → <code>开具诊断</code> 锁定病因 → <code>用药</code> / <code>仪器</code> 对症治疗（困难以上支持拼音首字母检索）。</li>
+                        <li><strong>会诊与转床</strong>：若确诊疾病超出本科诊疗范围，<code>会诊</code>会自动点亮；需住院或危重患者请及时<code>收治入院/转床</code>。</li>
+                        <li><strong>完整病历</strong>：随时可点<code>查看完整病历</code>查阅标准入院/门诊记录（患者手术中也可翻阅）。</li>
+                    </ul>`
+            },
+            {
+                id: 'surgery_exit',
+                badge: '模块 5 · 手术与离院',
+                title: '预约手术、结束诊断与 5 分钟返院',
+                selector: '#patientActionButtons',
+                mobileDrawer: 'open',
+                centered: false,
+                bodyHtml: `
+                    <ul class="tutorial-bullet-list">
+                        <li><strong>预约手术（3 选 1）</strong>：病房与急诊危重患者可直接预约，普通门诊需先收治入院。术中保留原床位并暂停危重倒计时；首次选错可重约补救并抵消扣分，但做对后再次重复预约会扣 <strong>-30</strong>。</li>
+                        <li><strong>通栏离院键</strong>：门诊点<code>结束诊断</code>（不耗时间，实时按完整性打分）；病房点<code>办理出院</code>。</li>
+                        <li><strong>5 分钟返院监测</strong>：未稳妥处置即离院的患者可能在 5 分钟内病情恶化返院并扣分。</li>
+                    </ul>`
+            },
+            {
+                id: 'bottom_dock',
+                badge: '模块 6 · 评分条与待命',
+                title: '当班评分条与时间推进控制',
+                selector: '#hudBottomDock',
+                mobileDrawer: 'close',
+                centered: false,
+                bodyHtml: `
+                    <ul class="tutorial-bullet-list">
+                        <li><strong>当班评分条（+100 ~ -100）</strong>：实时反映在院患者病情负荷、误诊/误治、危重稳定与完整接诊表现，指针越靠左越稳健。</li>
+                        <li><strong>待命与离岗</strong>：等待检查回报或术后回床时，可用「待命 15 / 30 分钟」推进时间；也可提前「离开」交班。</li>
+                        <li><strong>手机端收纳</strong>：手机与 iPad 竖屏下，待命与离开收在右下角圆形 <code>⋯</code> 菜单中，展开患者详情时底栏自动隐去不遮挡操作键。</li>
+                    </ul>`
+            },
+            {
+                id: 'scoring_hints',
+                badge: '模块 7 · 得分标准与新手提示',
+                title: '得分规则、星级门槛与提示开关',
+                selector: null,
+                mobileDrawer: 'close',
+                centered: true,
+                isScoringSummary: true,
+                bodyHtml: ''
+            }
+        ];
+
+        const tutorialState = {
+            active: false,
+            stepIndex: 0,
+            keyHandler: null,
+            resizeHandler: null,
+            repositionTimer: null
+        };
+
+        const screenTransitionState = {
+            exitTimer: null,
+            enterDirection: null
+        };
+
+        function cancelPendingScreenTransition() {
+            if (screenTransitionState.exitTimer) {
+                clearTimeout(screenTransitionState.exitTimer);
+                screenTransitionState.exitTimer = null;
+            }
+        }
+
+        function transitionToScreen(nextScreen, direction = 'forward', beforeCommit = null) {
+            cancelPendingScreenTransition();
+            const container = typeof document !== 'undefined' ? document.getElementById('screenContainer') : null;
+            const currentRoot = container ? container.firstElementChild : null;
+            const skipAnim = (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) ||
+                !currentRoot ||
+                !currentRoot.classList ||
+                typeof setTimeout !== 'function';
+
+            if (skipAnim) {
+                screenTransitionState.enterDirection = null;
+                if (typeof beforeCommit === 'function') beforeCommit();
+                if (nextScreen) {
+                    gameState.screen = nextScreen;
+                    renderScreen();
+                }
+                return;
+            }
+
+            const exitClass = direction === 'back'
+                ? 'screen-exit-back'
+                : (direction === 'enter_game' ? 'screen-exit-enter-game' : 'screen-exit-forward');
+            currentRoot.classList.remove(
+                'screen-enter-forward', 'screen-enter-back', 'screen-enter-game',
+                'screen-exit-forward', 'screen-exit-back', 'screen-exit-enter-game'
+            );
+            currentRoot.classList.add('screen-exiting', exitClass);
+
+            screenTransitionState.exitTimer = setTimeout(() => {
+                screenTransitionState.exitTimer = null;
+                screenTransitionState.enterDirection = direction;
+                if (typeof beforeCommit === 'function') beforeCommit();
+                if (nextScreen) {
+                    gameState.screen = nextScreen;
+                    renderScreen();
+                }
+            }, 200);
+        }
+
+        function applyScreenEnterAnimation(container) {
+            const direction = screenTransitionState.enterDirection;
+            screenTransitionState.enterDirection = null;
+            if (!direction || !container) return;
+            if (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) return;
+            const target = container.firstElementChild;
+            if (!target || !target.classList) return;
+            const enterClass = direction === 'back'
+                ? 'screen-enter-back'
+                : (direction === 'enter_game' ? 'screen-enter-game' : 'screen-enter-forward');
+            target.classList.add(enterClass);
+            let cleaned = false;
+            const cleanup = () => {
+                if (cleaned) return;
+                cleaned = true;
+                if (target.classList) target.classList.remove(enterClass);
+                if (tutorialState.active) {
+                    const layer = typeof document !== 'undefined' ? document.getElementById('tutorialLayer') : null;
+                    const step = TUTORIAL_STEPS[tutorialState.stepIndex];
+                    if (layer && step) positionTutorialElements(step, layer);
+                }
+            };
+            if (typeof target.addEventListener === 'function') {
+                target.addEventListener('animationend', cleanup, { once: true });
+            }
+            setTimeout(cleanup, 400);
+        }
+
+        function buildTutorialScoringHtml() {
+            const hintsOn = Boolean(gameState.settings && gameState.settings.hintsEnabled);
+            return `
+                <div class="tutorial-score-grid">
+                    <div class="tutorial-score-card">
+                        <h4>基础诊疗与手术加减分</h4>
+                        <div class="tutorial-score-row"><span>诊断正确 / 错误</span><span class="tutorial-score-val"><span class="score-pos">+35</span> / <span class="score-neg">-25</span></span></div>
+                        <div class="tutorial-score-row"><span>治疗正确 / 错误</span><span class="tutorial-score-val"><span class="score-pos">+40</span> / <span class="score-neg">-35</span></span></div>
+                        <div class="tutorial-score-row"><span>危重稳定 / 跨科会诊</span><span class="tutorial-score-val"><span class="score-pos">+60</span> / <span class="score-pos">+25</span></span></div>
+                        <div class="tutorial-score-row"><span>手术正确 / 选错 / 重复</span><span class="tutorial-score-val"><span class="score-pos">+50</span> / <span class="score-neg">-60</span> / <span class="score-neg">-30</span></span></div>
+                        <div class="tutorial-score-note">首次手术选错后，再次做对可自动抵消此前 -60 扣分。</div>
+                    </div>
+                    <div class="tutorial-score-card">
+                        <h4>诊断完整性 & 风险扣分</h4>
+                        <div class="tutorial-score-row"><span>完整性权重（100分）</span><span class="tutorial-score-val">治45 · 诊25 · 检20 · 查10</span></div>
+                        <div class="tutorial-score-row"><span>恶化返院 / 不稳定出院</span><span class="tutorial-score-val"><span class="score-neg">-50</span> / <span class="score-neg">-30</span></span></div>
+                        <div class="tutorial-score-row"><span>危重死亡（基础扣分）</span><span class="tutorial-score-val"><span class="score-neg">-120</span></span></div>
+                        <div class="tutorial-score-row"><span>失败红线</span><span class="tutorial-score-val">闯关单班死 ≥ 2 · 无尽 ≥ 3</span></div>
+                        <div class="tutorial-score-note">难度倍率：简单×0.8 · 普通×1.0 · 困难×1.1 · 地狱×1.25；星级：★300 / ★★600 / ★★★900。</div>
+                    </div>
+                </div>
+                <div class="tutorial-hints-callout">
+                    <div class="tutorial-hints-copy">
+                        <div class="tutorial-hints-title">新手强烈推荐：开启「提示」辅助</div>
+                        <div class="tutorial-hints-desc">在<strong>「设置 → 提示」</strong>中随时可开启或关闭；开启后会用绿框标出正确诊断、用药、仪器与术式，助你快速熟悉临床流程（本班总分 ×0.55）。</div>
+                    </div>
+                    <label class="tutorial-hints-action">
+                        <span>立即开启新手提示</span>
+                        <button type="button" class="toggle-switch ${hintsOn ? 'on' : ''}" id="btnTutorialHintsToggle" aria-pressed="${hintsOn ? 'true' : 'false'}" aria-label="立即开启新手提示"></button>
+                    </label>
+                </div>`;
+        }
+
+        function ensureTutorialLayer() {
+            if (typeof document === 'undefined' || !document.body) return null;
+            let layer = document.getElementById('tutorialLayer');
+            if (!layer) {
+                layer = document.createElement('div');
+                layer.id = 'tutorialLayer';
+                layer.className = 'tutorial-layer';
+                layer.setAttribute('role', 'dialog');
+                layer.setAttribute('aria-modal', 'true');
+                layer.setAttribute('aria-label', '新手教程引导');
+                document.body.appendChild(layer);
+            }
+            return layer;
+        }
+
+        function closeTutorialOverlay() {
+            if (tutorialState.repositionTimer) {
+                clearTimeout(tutorialState.repositionTimer);
+                tutorialState.repositionTimer = null;
+            }
+            if (tutorialState.keyHandler && typeof document !== 'undefined') {
+                document.removeEventListener('keydown', tutorialState.keyHandler);
+                tutorialState.keyHandler = null;
+            }
+            if (tutorialState.resizeHandler && typeof window !== 'undefined') {
+                window.removeEventListener('resize', tutorialState.resizeHandler);
+                tutorialState.resizeHandler = null;
+            }
+            tutorialState.active = false;
+            const layer = typeof document !== 'undefined' ? document.getElementById('tutorialLayer') : null;
+            if (layer && layer.parentNode) {
+                layer.parentNode.removeChild(layer);
+            }
+        }
+
+        function prepareTutorialTargetForStep(step) {
+            if (gameState.screen !== 'game') return;
+            setMobileMoreMenuOpen(false);
+            if (step.mobileDrawer === 'open') {
+                let p = getSelectedPatient();
+                if (!p) {
+                    p = gameState.patients.find(item => item.status === 'active' && item.slotKey) || null;
+                    if (p) {
+                        gameState.selectedPatientId = p.uid;
+                    }
+                }
+                if (p && isCompactViewport()) {
+                    openMobileDrawerState();
+                }
+                renderGameHUD();
+            } else if (step.mobileDrawer === 'close' && isCompactViewport()) {
+                closeMobileDrawer(true);
+            }
+        }
+
+        function positionTutorialElements(step, layer) {
+            if (!layer) return;
+            const spotlight = layer.querySelector('.tutorial-spotlight');
+            const popover = layer.querySelector('.tutorial-popover');
+            const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+            const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+            if (!popover) return;
+
+            const targetEl = (!step.centered && step.selector && typeof document !== 'undefined')
+                ? document.querySelector(step.selector)
+                : null;
+            let rect = null;
+            if (targetEl && typeof targetEl.getBoundingClientRect === 'function') {
+                const raw = targetEl.getBoundingClientRect();
+                if (raw.width > 0 && raw.height > 0) {
+                    const pad = 6;
+                    const top = Math.max(4, raw.top - pad);
+                    const left = Math.max(4, raw.left - pad);
+                    const right = Math.min(vw - 4, raw.right + pad);
+                    const bottom = Math.min(vh - 4, raw.bottom + pad);
+                    rect = {
+                        top,
+                        left,
+                        width: Math.max(24, right - left),
+                        height: Math.max(24, bottom - top),
+                        bottom,
+                        right
+                    };
+                }
+            }
+
+            if (spotlight) {
+                if (rect) {
+                    spotlight.classList.remove('is-centered-backdrop');
+                    spotlight.style.top = rect.top + 'px';
+                    spotlight.style.left = rect.left + 'px';
+                    spotlight.style.width = rect.width + 'px';
+                    spotlight.style.height = rect.height + 'px';
+                } else {
+                    spotlight.classList.add('is-centered-backdrop');
+                    spotlight.style.top = '';
+                    spotlight.style.left = '';
+                    spotlight.style.width = '';
+                    spotlight.style.height = '';
+                }
+            }
+
+            popover.classList.toggle('is-centered', !rect);
+            if (!rect) {
+                popover.style.top = '';
+                popover.style.left = '';
+                return;
+            }
+
+            const popRect = popover.getBoundingClientRect();
+            const popW = Math.min(popRect.width || 380, vw - 24);
+            const popH = Math.min(popRect.height || 260, vh - 24);
+            const margin = 12;
+            const spaceBelow = vh - rect.bottom - margin;
+            const spaceAbove = rect.top - margin;
+            const spaceRight = vw - rect.right - margin;
+            const spaceLeft = rect.left - margin;
+
+            let top = margin;
+            let left = Math.max(margin, Math.min(vw - popW - margin, rect.left + (rect.width - popW) / 2));
+
+            if (spaceBelow >= popH + 8) {
+                top = rect.bottom + margin;
+            } else if (spaceAbove >= popH + 8) {
+                top = rect.top - popH - margin;
+            } else if (spaceRight >= popW + 8 && vw >= 900) {
+                left = rect.right + margin;
+                top = Math.max(margin, Math.min(vh - popH - margin, rect.top));
+            } else if (spaceLeft >= popW + 8 && vw >= 900) {
+                left = rect.left - popW - margin;
+                top = Math.max(margin, Math.min(vh - popH - margin, rect.top));
+            } else {
+                // Tight vertical space on mobile: pick whichever side has more room, clamped inside viewport.
+                if (spaceAbove > spaceBelow) {
+                    top = Math.max(margin, rect.top - popH - 8);
+                } else {
+                    top = Math.min(vh - popH - margin, Math.max(margin, rect.bottom + 8));
+                }
+            }
+
+            popover.style.top = Math.round(top) + 'px';
+            popover.style.left = Math.round(left) + 'px';
+        }
+
+        function renderTutorialStep() {
+            if (!tutorialState.active) return;
+            const total = TUTORIAL_STEPS.length;
+            const idx = Math.max(0, Math.min(total - 1, tutorialState.stepIndex));
+            tutorialState.stepIndex = idx;
+            const step = TUTORIAL_STEPS[idx];
+
+            prepareTutorialTargetForStep(step);
+            const layer = ensureTutorialLayer();
+            if (!layer) return;
+
+            const isFirst = idx === 0;
+            const isLast = idx === total - 1;
+            const bodyContent = step.isScoringSummary ? buildTutorialScoringHtml() : step.bodyHtml;
+            const progressPct = Math.round(((idx + 1) / total) * 100);
+
+            layer.innerHTML = `
+                <div class="tutorial-click-guard" aria-hidden="true"></div>
+                <div class="tutorial-spotlight ${step.centered ? 'is-centered-backdrop' : ''}" aria-hidden="true"></div>
+                <div class="tutorial-popover ${step.centered ? 'is-centered' : ''} ${step.isScoringSummary ? 'is-scoring-card' : ''}">
+                    <div class="tutorial-progress-bar"><span style="width:${progressPct}%"></span></div>
+                    <div class="tutorial-popover-head">
+                        <span class="tutorial-step-badge">${escapeHtml(step.badge)}</span>
+                        <div class="tutorial-head-right">
+                            ${!isLast ? '<button type="button" class="tutorial-jump-score" id="btnTutorialJumpScore">得分标准</button>' : ''}
+                            <span class="tutorial-step-count">${idx + 1} / ${total}</span>
+                        </div>
+                    </div>
+                    <h3 class="tutorial-popover-title">${escapeHtml(step.title)}</h3>
+                    <div class="tutorial-popover-body">${bodyContent}</div>
+                    <div class="tutorial-popover-actions">
+                        <button type="button" class="btn-ghost tutorial-skip-btn" id="btnTutorialSkip">跳过教程</button>
+                        <div class="tutorial-nav-group">
+                            ${!isFirst ? '<button type="button" class="btn-secondary tutorial-nav-btn" id="btnTutorialPrev">上一步</button>' : ''}
+                            <button type="button" class="btn-primary tutorial-nav-btn" id="btnTutorialNext">${isLast ? '完成并开始值班' : '下一步'}</button>
+                        </div>
+                    </div>
+                </div>`;
+
+            document.getElementById('btnTutorialSkip')?.addEventListener('click', () => closeTutorialOverlay());
+            document.getElementById('btnTutorialPrev')?.addEventListener('click', () => {
+                tutorialState.stepIndex = Math.max(0, tutorialState.stepIndex - 1);
+                renderTutorialStep();
+            });
+            document.getElementById('btnTutorialNext')?.addEventListener('click', () => {
+                if (isLast) {
+                    closeTutorialOverlay();
+                } else {
+                    tutorialState.stepIndex = Math.min(total - 1, tutorialState.stepIndex + 1);
+                    renderTutorialStep();
+                }
+            });
+            document.getElementById('btnTutorialJumpScore')?.addEventListener('click', () => {
+                tutorialState.stepIndex = total - 1;
+                renderTutorialStep();
+            });
+            const hintsToggle = document.getElementById('btnTutorialHintsToggle');
+            if (hintsToggle) {
+                hintsToggle.addEventListener('click', () => {
+                    gameState.settings.hintsEnabled = !gameState.settings.hintsEnabled;
+                    const enabled = Boolean(gameState.settings.hintsEnabled);
+                    hintsToggle.classList.toggle('on', enabled);
+                    hintsToggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+                    if (enabled && gameState.screen === 'game') {
+                        gameState.usedHintsThisShift = true;
+                        gameState.runFlags.usedHints = true;
+                    }
+                    saveGame();
+                });
+            }
+
+            const doPosition = () => positionTutorialElements(step, layer);
+            doPosition();
+            if (tutorialState.repositionTimer) clearTimeout(tutorialState.repositionTimer);
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(doPosition);
+            }
+            tutorialState.repositionTimer = setTimeout(doPosition, isCompactViewport() && step.mobileDrawer === 'open' ? 220 : 80);
+        }
+
+        function openTutorialOverlay(startIndex = 0) {
+            if (gameState.screen !== 'game') return;
+            closeModal();
+            closeTutorialOverlay();
+            tutorialState.active = true;
+            tutorialState.stepIndex = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, startIndex));
+
+            tutorialState.keyHandler = (event) => {
+                if (!tutorialState.active) return;
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeTutorialOverlay();
+                } else if (event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    if (tutorialState.stepIndex < TUTORIAL_STEPS.length - 1) {
+                        tutorialState.stepIndex++;
+                        renderTutorialStep();
+                    }
+                } else if (event.key === 'ArrowLeft') {
+                    event.preventDefault();
+                    if (tutorialState.stepIndex > 0) {
+                        tutorialState.stepIndex--;
+                        renderTutorialStep();
+                    }
+                }
+            };
+            tutorialState.resizeHandler = () => {
+                if (!tutorialState.active) return;
+                const layer = document.getElementById('tutorialLayer');
+                const step = TUTORIAL_STEPS[tutorialState.stepIndex];
+                if (layer && step) positionTutorialElements(step, layer);
+            };
+            if (typeof document !== 'undefined') {
+                document.addEventListener('keydown', tutorialState.keyHandler);
+            }
+            if (typeof window !== 'undefined') {
+                window.addEventListener('resize', tutorialState.resizeHandler);
+            }
+            renderTutorialStep();
+        }
+
+        function promptFirstTimeTutorial() {
+            showModalHTML(`
+                <div class="modal-header">
+                    <h2>首次值班 · 新手教程</h2>
+                    <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+                </div>
+                <div class="modal-body">
+                    <p style="font-size:13.5px;line-height:1.65;color:var(--ink);margin-bottom:10px;">
+                        即将前往 <strong>${escapeHtml(getDeptName(gameState.department))}</strong> 值班。是否先开启 1 分钟<strong>实战聚光灯新手教程</strong>？
+                    </p>
+                    <div class="tutorial-prompt-highlights">
+                        <span>界面各模块分布与用途</span>
+                        <span>检查 / 诊断 / 用药 / 手术流程</span>
+                        <span>得分扣分与设置「提示」说明</span>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" id="btnTutorialDecline">跳过，直接值班</button>
+                    <button class="btn-primary" id="btnTutorialAccept">开启新手教程</button>
+                </div>
+            `);
+            const finishWithoutTutorial = () => {
+                gameState.tutorialPromptSeen = true;
+                saveGame();
+                closeModal();
+                transitionToScreen('briefing', 'forward');
+            };
+            document.getElementById('modalClose')?.addEventListener('click', finishWithoutTutorial);
+            document.getElementById('btnTutorialDecline')?.addEventListener('click', finishWithoutTutorial);
+            document.getElementById('btnTutorialAccept')?.addEventListener('click', () => {
+                gameState.tutorialPromptSeen = true;
+                saveGame();
+                closeModal();
+                transitionToScreen(null, 'enter_game', () => startShift({ openTutorial: true }));
+            });
+        }
+
+        function launchTutorialFromSettings() {
+            closeModal();
+            if (gameState.screen === 'game') {
+                openTutorialOverlay(0);
+                return;
+            }
+            if (!gameState.caseDataLoaded) {
+                showModal('无法启动教程', '病例数据尚未加载成功，请检查数据文件后重试。', [{ label: '知道了', action: closeModal }]);
+                return;
+            }
+            transitionToScreen(null, 'enter_game', () => {
+                gameState.mode = gameState.mode || 'campaign';
+                gameState.difficulty = gameState.difficulty || 'normal';
+                gameState.department = gameState.department || 'nephrology';
+                gameState.shiftNumber = gameState.shiftNumber || 1;
+                gameState.tutorialPromptSeen = true;
+                startShift({ openTutorial: true });
+            });
+        }
+
         function isCompactViewport() {
             return typeof window !== 'undefined' &&
                 typeof window.matchMedia === 'function' &&
@@ -258,10 +797,15 @@
             const s = gameState.screen;
             if (s !== 'game') {
                 resetMobileUIState();
+                closeTutorialOverlay();
             }
             if (document.body && document.body.classList) {
                 document.body.classList.toggle('screen-game-active', s === 'game');
                 document.body.classList.toggle('screen-menu-active', s === 'menu');
+                document.body.classList.toggle(
+                    'screen-wizard-active',
+                    s === 'menu' || s === 'select_difficulty' || s === 'select_dept' || s === 'briefing' || s === 'encyclopedia'
+                );
             }
             if (s === 'menu') {
                 const hasActiveRun = !!gameState.activeRunSnapshot;
@@ -450,24 +994,25 @@
           </div>`;
                 if (!dataError) {
                     document.getElementById('btnCampaign').addEventListener('click', () => {
-                        gameState.mode = 'campaign';
-                        gameState.shiftNumber = 1;
-                        gameState.screen = 'select_difficulty';
-                        renderScreen();
+                        transitionToScreen('select_difficulty', 'forward', () => {
+                            gameState.mode = 'campaign';
+                            gameState.shiftNumber = 1;
+                        });
                     });
                     document.getElementById('btnEndless').addEventListener('click', () => {
-                        gameState.mode = 'endless';
-                        gameState.shiftNumber = 1;
-                        gameState.screen = 'select_difficulty';
-                        renderScreen();
+                        transitionToScreen('select_difficulty', 'forward', () => {
+                            gameState.mode = 'endless';
+                            gameState.shiftNumber = 1;
+                        });
                     });
                 }
                 document.getElementById('btnContinue').addEventListener('click', () => {
-                    if (canContinue) resumeActiveRun();
+                    if (canContinue) {
+                        transitionToScreen(null, 'enter_game', () => resumeActiveRun());
+                    }
                 });
                 document.getElementById('btnEncyclopedia').addEventListener('click', () => {
-                    gameState.screen = 'encyclopedia';
-                    renderScreen();
+                    transitionToScreen('encyclopedia', 'forward');
                 });
                 document.getElementById('btnSettings').addEventListener('click', () => openSettingsModal());
                 const btnRefreshTip = document.getElementById('btnRefreshHomeTip');
@@ -518,13 +1063,12 @@
                     });
                 });
                 document.getElementById('btnDiffNext').addEventListener('click', () => {
-                    gameState.screen = 'select_dept';
-                    renderScreen();
+                    transitionToScreen('select_dept', 'forward');
                 });
                 document.getElementById('btnDiffBack').addEventListener('click', () => {
-                    gameState.screen = 'menu';
-                    renderScreen();
+                    transitionToScreen('menu', 'back');
                 });
+                applyStaggerEntrance(container, '.difficulty-btn', 4);
             } else if (s === 'select_dept') {
                 let deptHtml = '';
                 DEPARTMENTS.forEach(d => {
@@ -548,13 +1092,16 @@
                     });
                 });
                 document.getElementById('btnDeptNext').addEventListener('click', () => {
-                    gameState.screen = 'briefing';
-                    renderScreen();
+                    if (!gameState.tutorialPromptSeen) {
+                        promptFirstTimeTutorial();
+                        return;
+                    }
+                    transitionToScreen('briefing', 'forward');
                 });
                 document.getElementById('btnDeptBack').addEventListener('click', () => {
-                    gameState.screen = 'select_difficulty';
-                    renderScreen();
+                    transitionToScreen('select_difficulty', 'back');
                 });
+                applyStaggerEntrance(container, '.dept-cell', 16);
             } else if (s === 'briefing') {
                 const shift = gameState.shiftNumber % 2 === 1 ? 'day' : 'night';
                 gameState.shiftType = shift;
@@ -574,11 +1121,13 @@
               <button class="btn-secondary" id="btnBriefBack">返回</button>
             </div>
           </div>`;
-                document.getElementById('btnStartShift').addEventListener('click', () => startShift());
-                document.getElementById('btnBriefBack').addEventListener('click', () => {
-                    gameState.screen = 'select_dept';
-                    renderScreen();
+                document.getElementById('btnStartShift').addEventListener('click', () => {
+                    transitionToScreen(null, 'enter_game', () => startShift());
                 });
+                document.getElementById('btnBriefBack').addEventListener('click', () => {
+                    transitionToScreen('select_dept', 'back');
+                });
+                applyStaggerEntrance(container, '.briefing-card, .screen-footer-actions', 2);
             } else if (s === 'encyclopedia') {
                 renderEncyclopediaScreen();
             } else if (s === 'game') {
@@ -715,6 +1264,7 @@
             if (handoffCards) {
                 applyStaggerEntrance(handoffCards, '.handoff-card', 4);
             }
+            applyScreenEnterAnimation(container);
             window.scrollTo(0, 0);
         }
 
@@ -836,9 +1386,12 @@
               <div class="dept-title">${deptName} · ${shiftLabel}</div>
               <div class="dept-sub">假如你是今天的值班医生</div>
             </div>
-            <div>
-              <div class="clock">${formatTime(gameState.gameMinutes)}</div>
-              <div class="shift-info">${gameState.shiftType==='day'?'08:00–17:00':'17:00–次日 08:00'}${gameState.overtimeActive?' · 加班中':''}</div>
+            <div class="game-header-right">
+              <div>
+                <div class="clock">${formatTime(gameState.gameMinutes)}</div>
+                <div class="shift-info">${gameState.shiftType==='day'?'08:00–17:00':'17:00–次日 08:00'}${gameState.overtimeActive?' · 加班中':''}</div>
+              </div>
+              <button class="hud-help-btn" id="btnHudHelp" type="button" title="新手教程与得分标准" aria-label="打开新手教程与得分标准">?</button>
             </div>
           </div>
           <div class="notification-band">${notifHtml}</div>
@@ -941,6 +1494,10 @@
                 updateConsultButtonState(p);
             }
 
+            const btnHudHelp = document.getElementById('btnHudHelp');
+            if (btnHudHelp) {
+                btnHudHelp.addEventListener('click', () => openTutorialOverlay(0));
+            }
             const btnMobileMore = document.getElementById('btnMobileMore');
             if (btnMobileMore) {
                 btnMobileMore.addEventListener('click', (event) => {
@@ -1001,9 +1558,12 @@
       </div>`;
         }
 
-        function startShift() {
+        function startShift(options = {}) {
             // reset shift state
             resetShift();
+            if (!gameState.mode) gameState.mode = 'campaign';
+            if (!gameState.shiftNumber) gameState.shiftNumber = 1;
+            gameState.shiftType = gameState.shiftNumber % 2 === 1 ? 'day' : 'night';
             gameState.screen = 'game';
             gameState.startMinutes = getShiftRange(gameState.shiftType).start;
             gameState.endMinutes = gameState.shiftType === 'day' ? 17 * 60 : 8 * 60 + 24 * 60;
@@ -1012,6 +1572,9 @@
             spawnInitialPatients();
             renderScreen();
             saveGame();
+            if (options && options.openTutorial) {
+                openTutorialOverlay(0);
+            }
         }
 
         function resetShift() {
@@ -1090,6 +1653,10 @@
           </div>`;
                 }
             });
+            html += `<div class="settings-row">
+                <div><label>新手教程</label><div class="settings-desc">实战聚光灯引导：模块用途、诊疗手术与得分标准</div></div>
+                <button class="btn-secondary settings-tutorial-btn" id="btnOpenTutorialFromSettings" type="button">开始教程</button>
+            </div>`;
             html += `<div class="settings-danger-zone">
                 <h3>重置存档</h3>
                 <p>清除全部进度、图鉴与设置，此操作不可恢复。</p>
@@ -1134,6 +1701,9 @@
                     }
                     saveGame();
                 });
+            });
+            document.getElementById('btnOpenTutorialFromSettings')?.addEventListener('click', () => {
+                launchTutorialFromSettings();
             });
             document.getElementById('btnResetSave').addEventListener('click', () => {
                 if (confirm('确定要重置所有存档吗？此操作不可恢复。')) {
@@ -1214,7 +1784,8 @@
                 endlessBestShifts: gameState.endlessBestShifts,
                 settings: gameState.settings,
                 encyclopedia: gameState.encyclopedia || {},
-                activeRun: gameState.activeRunSnapshot || null
+                activeRun: gameState.activeRunSnapshot || null,
+                tutorialPromptSeen: Boolean(gameState.tutorialPromptSeen)
             };
             try {
                 localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify(save));
@@ -1238,6 +1809,7 @@
                     gameState.levelStars = save.levelStars || {};
                     gameState.encyclopedia = save.encyclopedia || {};
                     gameState.activeRunSnapshot = save.activeRun || null;
+                    gameState.tutorialPromptSeen = Boolean(save.tutorialPromptSeen);
                 }
                 applyMotionPreference();
                 document.documentElement.style.setProperty('--font-scale', String((gameState.settings.fontScale || 100) / 100));
