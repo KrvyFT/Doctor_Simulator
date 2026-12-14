@@ -490,9 +490,9 @@ test('first-time department selection prompts tutorial, runs spotlight tour, tog
     await expect(page.locator('.tutorial-score-grid')).toBeVisible();
     const hintsToggle = page.locator('#btnTutorialHintsToggle');
     await expect(hintsToggle).not.toHaveClass(/on/);
-    const toggleBox = await hintsToggle.boundingBox();
-    expect(toggleBox.width).toBeCloseTo(48, 0);
-    expect(toggleBox.height).toBeCloseTo(28, 0);
+    const toggleSize = await hintsToggle.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight }));
+    expect(toggleSize.width).toBe(48);
+    expect(toggleSize.height).toBe(28);
     await hintsToggle.click();
     await expect(hintsToggle).toHaveClass(/on/);
 
