@@ -749,6 +749,16 @@
 
             clearTutorialTargetHighlight();
             const targetEl = resolveTutorialTargetElement(step);
+            if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+                const scrollParent = typeof targetEl.closest === 'function' ? targetEl.closest('#narrativeScroll') : null;
+                if (scrollParent && typeof scrollParent.getBoundingClientRect === 'function' && typeof targetEl.getBoundingClientRect === 'function') {
+                    const pRect = scrollParent.getBoundingClientRect();
+                    const tRect = targetEl.getBoundingClientRect();
+                    if (tRect.top < pRect.top + 8 || tRect.bottom > pRect.bottom - 8) {
+                        targetEl.scrollIntoView({ block: 'center', inline: 'nearest' });
+                    }
+                }
+            }
             let rect = null;
             if (targetEl && typeof targetEl.getBoundingClientRect === 'function') {
                 const raw = targetEl.getBoundingClientRect();
