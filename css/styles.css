@@ -418,18 +418,20 @@
             background: var(--panel);
             border-radius: var(--radius-md);
             padding: 14px 12px;
-            overflow-y: auto;
-            overscroll-behavior: contain;
-            max-height: calc(100vh - 285px);
-            max-height: calc(100dvh - 285px);
-            min-height: 280px;
+            overflow: hidden;
+            max-height: calc(100vh - 255px);
+            max-height: calc(100dvh - 255px);
+            min-height: 360px;
             border: 1px solid var(--line);
             display: flex;
             flex-direction: column;
         }
         .narrative-scroll {
             flex: 1;
-            min-height: 0;
+            min-height: 110px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding-right: 3px;
         }
         .drawer-backdrop,
         .drawer-chrome {
@@ -510,7 +512,9 @@
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
-            margin-top: 12px;
+            margin-top: 6px;
+            padding-top: 14px;
+            flex-shrink: 0;
         }
         .action-buttons button {
             width: 100%;
@@ -815,20 +819,48 @@
             width: 18px;
             height: 18px;
         }
-        .diag-option.hint-highlight {
-            border-color: var(--ok);
-            outline: 2px solid var(--ok);
+        .diag-option.hint-highlight,
+        .short-list-option.hint-highlight,
+        .pharmacy-row.hint-highlight,
+        button.hint-highlight {
+            background: #ECFDF5 !important;
+            border-color: rgba(16, 185, 129, 0.52) !important;
+            box-shadow: inset 4px 0 0 #10B981;
+            outline: none;
             position: relative;
         }
         .hint-badge {
-            background: var(--ok);
+            display: inline-flex;
+            align-items: center;
+            background: #10B981;
             color: #fff;
             font-size: 10px;
-            font-weight: 700;
-            padding: 2px 6px;
-            border-radius: 4px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
             margin-left: auto;
             flex-shrink: 0;
+            letter-spacing: 0.02em;
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.24);
+        }
+        .option-right-tags {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+        .modal-hint-banner {
+            margin-bottom: 10px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            background: #ECFDF5;
+            border: 1px solid rgba(16, 185, 129, 0.38);
+            border-left: 4px solid #10B981;
+            color: #065F46;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.5;
         }
         .pharmacy-search {
             width: 100%;
@@ -968,10 +1000,6 @@
         .short-list-option.selected {
             border-color: var(--active);
             background: rgba(13, 155, 138, 0.08);
-        }
-        .short-list-option.hint-highlight {
-            border-color: var(--ok);
-            outline: 2px solid var(--ok);
         }
         .handoff-cards {
             display: grid;
@@ -2464,7 +2492,7 @@
                 grid-template-columns: repeat(4, minmax(0, 1fr));
                 gap: 6px;
                 margin-top: 0;
-                padding: 10px max(10px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+                padding: 16px max(10px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
                 background: var(--surface);
                 border-top: 1px solid var(--line);
                 flex-shrink: 0;
@@ -3119,8 +3147,13 @@
         .game-header-right {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex-shrink: 0;
+        }
+        .hud-music-btn.is-muted {
+            color: var(--muted);
+            border-color: var(--line);
+            opacity: 0.72;
         }
         .hud-help-btn {
             width: 34px;
@@ -3187,13 +3220,14 @@
             position: fixed;
             inset: 0;
             z-index: 90;
-            pointer-events: auto;
+            pointer-events: none;
         }
         .tutorial-click-guard {
             position: fixed;
             inset: 0;
             z-index: 91;
             background: transparent;
+            pointer-events: auto;
         }
         .tutorial-spotlight {
             position: fixed;
@@ -3220,6 +3254,7 @@
         .tutorial-popover {
             position: fixed;
             z-index: 95;
+            pointer-events: auto;
             width: min(410px, calc(100vw - 24px));
             max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
             overflow-y: auto;
@@ -3467,6 +3502,305 @@
                 padding: 13px 14px;
             }
         }
+        /* ===== 患者详情临床提示摘要、诊疗进度条与单焦点非线性弹起 ===== */
+        .clinical-hint-banner {
+            margin: 6px 0 10px;
+            padding: 9px 11px;
+            border-radius: 13px;
+            background: #ECFDF5;
+            border: 1px solid rgba(16, 185, 129, 0.36);
+            border-left: 4px solid #10B981;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .clinical-hint-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: #047857;
+            letter-spacing: 0.03em;
+        }
+        .clinical-hint-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .clinical-hint-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(16, 185, 129, 0.32);
+            color: #065F46;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .workflow-progress-strip {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 10px;
+            margin-top: 8px;
+            border-radius: 12px;
+            background: rgba(13, 155, 138, 0.06);
+            border: 1px solid rgba(13, 155, 138, 0.18);
+            flex-shrink: 0;
+        }
+        .workflow-strip-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--active-text);
+            flex-shrink: 0;
+        }
+        .workflow-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            flex: 1;
+            min-width: 0;
+        }
+        .workflow-pill {
+            min-height: 24px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border: 1px solid rgba(184, 203, 208, 0.8);
+            background: #fff;
+            color: var(--muted);
+            cursor: pointer;
+            line-height: 1.3;
+        }
+        .workflow-pill.is-done {
+            background: #ECFDF5;
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #047857;
+        }
+        .workflow-pill.is-current {
+            background: var(--active);
+            border-color: var(--active);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(13, 155, 138, 0.32);
+        }
+        .workflow-pill.is-pending {
+            background: #F4FBFB;
+            border-color: rgba(13, 155, 138, 0.36);
+            color: var(--active-text);
+        }
+        .workflow-pill.is-surgery-pill {
+            background: #EFF6FF;
+            border-color: rgba(37, 99, 235, 0.38);
+            color: #1D4ED8;
+            cursor: default;
+        }
+        .workflow-pill-icon {
+            font-size: 10px;
+            font-weight: 800;
+        }
+        @media (max-width: 1023px) {
+            .left-narrative .workflow-progress-strip {
+                margin-top: 0;
+                border-radius: 0;
+                border-left: none;
+                border-right: none;
+                border-bottom: none;
+                padding: 7px max(12px, env(safe-area-inset-right, 0px)) 7px max(12px, env(safe-area-inset-left, 0px));
+                background: #F4FBFB;
+            }
+        }
+
+        /* 单焦点待完成按钮：非线性弹簧微跃 + 品牌青绿发光脉冲 + 动态悬浮指示箭头 */
+        .btn-physical-exam {
+            position: relative;
+            margin: 4px 0 8px;
+            border: 1.5px solid rgba(13, 155, 138, 0.38);
+            background: #EEFBF9;
+            padding: 6px 14px;
+            min-height: 36px;
+        }
+        .action-pending-primary {
+            position: relative;
+            z-index: 2;
+            border-color: var(--active) !important;
+            animation: pendingSpringLift 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+        }
+        .action-pending-primary:not(.btn-exit-full) {
+            background: #F0FAF8;
+            color: var(--active-text);
+        }
+        .action-pending-subtle {
+            position: relative;
+            border-color: rgba(13, 155, 138, 0.48) !important;
+            box-shadow: 0 0 0 1px rgba(13, 155, 138, 0.14);
+        }
+        .action-pending-subtle::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--active);
+            box-shadow: 0 0 0 2px rgba(13, 155, 138, 0.22);
+            pointer-events: none;
+        }
+        .pending-pointer-tag {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 5px);
+            transform: translateX(-50%);
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--active);
+            color: #fff;
+            font-size: 9.5px;
+            font-weight: 800;
+            line-height: 1.25;
+            white-space: nowrap;
+            pointer-events: none;
+            box-shadow: 0 4px 10px rgba(13, 155, 138, 0.34);
+            animation: pendingArrowBob 1.35s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+            z-index: 4;
+        }
+        .pending-pointer-tag i {
+            font-style: normal;
+            font-size: 8px;
+        }
+        .workflow-ping {
+            animation: workflowPingFlash 520ms var(--ease-out-strong);
+        }
+        @keyframes pendingSpringLift {
+            0%, 54%, 100% {
+                transform: translate3d(0, 0, 0) scale(1);
+                box-shadow: 0 0 0 0 rgba(13, 155, 138, 0.34);
+            }
+            8% {
+                transform: translate3d(0, 1px, 0) scale(0.985);
+                box-shadow: 0 0 0 2px rgba(13, 155, 138, 0.28);
+            }
+            20% {
+                transform: translate3d(0, -4px, 0) scale(1.032);
+                box-shadow: 0 0 0 8px rgba(13, 155, 138, 0), 0 8px 18px rgba(13, 155, 138, 0.26);
+            }
+            33% {
+                transform: translate3d(0, 1px, 0) scale(0.992);
+                box-shadow: 0 0 0 0 rgba(13, 155, 138, 0);
+            }
+            45% {
+                transform: translate3d(0, 0, 0) scale(1);
+                box-shadow: 0 0 0 0 rgba(13, 155, 138, 0);
+            }
+        }
+        @keyframes pendingArrowBob {
+            0%, 100% {
+                transform: translate3d(-50%, 0, 0);
+            }
+            45% {
+                transform: translate3d(-50%, -4px, 0);
+            }
+        }
+        @keyframes workflowPingFlash {
+            0% {
+                box-shadow: 0 0 0 0 rgba(13, 155, 138, 0.55);
+            }
+            100% {
+                box-shadow: 0 0 0 12px rgba(13, 155, 138, 0);
+            }
+        }
+
+        /* 10 步手把手交互式新手引导：四面留空遮罩、目标弹簧弹起、动态指示箭头与任务徽章 */
+        .tutorial-layer.is-modal-suspended {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .tutorial-mask-pane {
+            position: fixed;
+            z-index: 91;
+            background: rgba(10, 24, 28, 0.58);
+            pointer-events: auto;
+            display: none;
+        }
+        .tutorial-spotlight.is-interactive-ring {
+            box-shadow:
+                0 0 0 4px rgba(20, 184, 166, 0.34),
+                0 0 18px rgba(13, 155, 138, 0.45);
+            animation: tutorialRingPulse 1.8s ease-in-out infinite;
+        }
+        @keyframes tutorialRingPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.32), 0 0 12px rgba(13, 155, 138, 0.32);
+            }
+            50% {
+                box-shadow: 0 0 0 7px rgba(20, 184, 166, 0.14), 0 0 22px rgba(13, 155, 138, 0.52);
+            }
+        }
+        .tutorial-target-bounce {
+            animation: pendingSpringLift 2.1s cubic-bezier(0.34, 1.56, 0.64, 1) infinite !important;
+        }
+        .tutorial-pointer-arrow {
+            position: fixed;
+            z-index: 96;
+            transform: translateX(-50%);
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+            animation: pendingArrowBob 1.25s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+        }
+        .tutorial-pointer-arrow.is-below {
+            flex-direction: column-reverse;
+        }
+        .tutorial-pointer-arrow.is-below .tutorial-pointer-caret {
+            transform: rotate(180deg);
+        }
+        .tutorial-pointer-text {
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #0D9B8A, #14B8A6);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(13, 155, 138, 0.42);
+        }
+        .tutorial-pointer-caret {
+            color: #0D9B8A;
+            font-size: 11px;
+            line-height: 1;
+            margin-top: -1px;
+            text-shadow: 0 2px 6px rgba(10, 24, 28, 0.28);
+        }
+        .tutorial-task-pill {
+            padding: 7px 11px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 1.45;
+        }
+        .tutorial-task-pill.is-pending {
+            background: #E6F8F6;
+            border: 1.5px solid rgba(13, 155, 138, 0.48);
+            color: var(--active-text);
+            box-shadow: inset 3.5px 0 0 var(--active);
+        }
+        .tutorial-task-pill.is-done {
+            background: #ECFDF5;
+            border: 1.5px solid rgba(16, 185, 129, 0.55);
+            color: #047857;
+            box-shadow: inset 3.5px 0 0 #10B981;
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *,
             *::before,
@@ -3495,6 +3829,13 @@
             .toggle-switch.on:active::after {
                 transform: translate3d(20px, 0, 0);
             }
+            .action-pending-primary,
+            .tutorial-target-bounce,
+            .pending-pointer-tag,
+            .tutorial-pointer-arrow,
+            .tutorial-spotlight.is-interactive-ring {
+                animation: none !important;
+            }
         }
         html.reduce-motion *,
         html.reduce-motion *::before,
@@ -3522,4 +3863,11 @@
         }
         html.reduce-motion .toggle-switch.on:active::after {
             transform: translate3d(20px, 0, 0);
+        }
+        html.reduce-motion .action-pending-primary,
+        html.reduce-motion .tutorial-target-bounce,
+        html.reduce-motion .pending-pointer-tag,
+        html.reduce-motion .tutorial-pointer-arrow,
+        html.reduce-motion .tutorial-spotlight.is-interactive-ring {
+            animation: none !important;
         }

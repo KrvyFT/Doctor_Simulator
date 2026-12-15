@@ -6,6 +6,9 @@
                 openMobileDrawerState();
             }
             renderHUD();
+            if (typeof notifyTutorialAction === 'function') {
+                notifyTutorialAction('select_patient', { patientId, slotKey });
+            }
         }
 
         function getSelectedPatient() {
@@ -642,6 +645,9 @@
                     returnCount: p.returnCount
                 }
             );
+            if (typeof audioEngine !== 'undefined' && typeof audioEngine.triggerErrorMusic === 'function') {
+                audioEngine.triggerErrorMusic();
+            }
         }
 
         function schedulePatientSurgery(patientId, chosenSurgery, hasSurgicalIndication) {
@@ -758,6 +764,10 @@
 
             if (!earlyAtHandoff && gameState.screen === 'game') {
                 pushNotification(notifType, p.uid, p.slotKey, summaryText);
+                if ((outcome.kind === 'wrong' || outcome.kind === 'unindicated') &&
+                    typeof audioEngine !== 'undefined' && typeof audioEngine.triggerErrorMusic === 'function') {
+                    audioEngine.triggerErrorMusic();
+                }
                 saveGame();
                 renderHUD();
             }

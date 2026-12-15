@@ -194,6 +194,9 @@
                                 gameState.criticalDeaths++;
                             }
                             pushNotification('change', p.uid, p.slotKey, p.name + ' 不幸去世');
+                            if (typeof audioEngine !== 'undefined' && typeof audioEngine.triggerErrorMusic === 'function') {
+                                audioEngine.triggerErrorMusic();
+                            }
                             renderHUD();
                             checkDeathsAndFailures();
                         }
@@ -283,6 +286,9 @@
             saveEndlessBest();
             writeHandoffTips();
             gameState.activeRunSnapshot = null;
+            if (typeof audioEngine !== 'undefined' && typeof audioEngine.clearErrorMusic === 'function') {
+                audioEngine.clearErrorMusic();
+            }
             saveGame();
             renderScreen();
         }
