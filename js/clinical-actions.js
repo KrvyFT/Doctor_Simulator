@@ -28,6 +28,9 @@
             });
             applyStaggerEntrance(document.querySelector('.modal-body'), ':scope > *', 8);
             document.getElementById('modalClose')?.focus();
+            if (typeof audioEngine !== 'undefined' && typeof audioEngine.syncMusicState === 'function') {
+                audioEngine.syncMusicState();
+            }
         }
 
         function showModalHTML(html) {
@@ -39,11 +42,35 @@
             });
             applyStaggerEntrance(document.querySelector('.modal-body'), ':scope > *', 8);
             document.getElementById('modalClose')?.focus();
+            if (typeof audioEngine !== 'undefined' && typeof audioEngine.syncMusicState === 'function') {
+                audioEngine.syncMusicState();
+            }
         }
 
         function closeModal() {
             const container = document.getElementById('modalContainer');
             if (container) container.innerHTML = '';
+            if (typeof onTutorialModalClosed === 'function') {
+                onTutorialModalClosed();
+            }
+            if (typeof audioEngine !== 'undefined' && typeof audioEngine.syncMusicState === 'function') {
+                audioEngine.syncMusicState();
+            }
+        }
+
+        function isClinicalHintActive(kind = '') {
+            if (gameState.settings && gameState.settings.hintsEnabled) return true;
+            if (typeof isTutorialTempHintActive === 'function' && isTutorialTempHintActive(kind)) {
+                return true;
+            }
+            return false;
+        }
+
+        function getRecommendedExamIdsForHint(caseData) {
+            if (!caseData || !Array.isArray(caseData.exams)) return [];
+            const explicit = caseData.exams.filter(e => e && e.recommended === true && e.id).map(e => e.id);
+            if (explicit.length > 0) return explicit;
+            return caseData.exams.filter(e => e && e.recommended !== false && e.id).map(e => e.id);
         }
 
         function closeAbbrevPopover() {
@@ -54,17 +81,35 @@
         function openExamModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
             if (!p || p.inSurgery) return;
+            const showHint = isClinicalHintActive('exam');
+            const isTempTutorialHint = !gameState.settings.hintsEnabled && showHint;
+            const recIds = getRecommendedExamIdsForHint(p.caseData);
+            const orderedChecks = showHint && recIds.length > 0
+                ? [...CHECKS].sort((a, b) => Number(recIds.includes(b.id)) - Number(recIds.includes(a.id)))
+                : CHECKS;
+            const remainingRec = recIds.filter(id => !p.examsDone.some(e => e.id === id)).length;
+            const hintBannerHtml = showHint
+                ? `<div class="modal-hint-banner">${isTempTutorialHint ? '教学指引：' : '临床提示：'}${recIds.length > 0
+                    ? (remainingRec > 0 ? `本病例推荐完善 ${recIds.length} 项关键检查（已置顶标出，剩余 ${remainingRec} 项）。` : '本病例推荐检查均已完成。')
+                    : '本病例暂无必做辅助检查，可按需选择或直接关闭。'}</div>`
+                : '';
+
             let html = `<div class="modal-header"><h2>开具检查 · ${p.name}</h2>
         <button class="modal-close" id="modalClose">×</button></div>
-        <div class="modal-body">`;
-            CHECKS.forEach(chk => {
+        <div class="modal-body">${hintBannerHtml}`;
+            orderedChecks.forEach(chk => {
                 const done = p.examsDone.find(e => e.id === chk.id);
-                html += `<div class="short-list-option" data-exam-id="${chk.id}" style="cursor:pointer;">
+                const isRec = showHint && recIds.includes(chk.id);
+                html += `<div class="short-list-option ${isRec ? 'hint-highlight' : ''}" data-exam-id="${chk.id}" style="cursor:pointer;">
           <span>${chk.displayName}（${chk.timeCost} 分钟）</span>
-          ${done?'<span style="color:var(--ok);">已做</span>':''}
+          <span class="option-right-tags">
+            ${done ? '<span style="color:var(--ok);font-weight:700;">已做</span>' : ''}
+            ${isRec ? '<span class="hint-badge">提示</span>' : ''}
+          </span>
         </div>`;
             });
             html += `</div><div class="modal-actions"><button class="btn-secondary" id="examClose">关闭</button></div>`;
+            if (typeof notifyTutorialAction === 'function') notifyTutorialAction('exam_modal_open');
             showModalHTML(html);
             document.getElementById('modalClose').addEventListener('click', closeModal);
             document.getElementById('examClose').addEventListener('click', closeModal);
@@ -77,6 +122,7 @@
                     const resultText = caseExam ? caseExam.result : '检查结果已回报（示例）';
                     p.examsDone.push({ id: examId, displayName: chk.displayName, result: resultText,
                         timeCost: chk.timeCost });
+                    if (typeof notifyTutorialAction === 'function') notifyTutorialAction('exam_submitted');
                     closeModal();
                     advanceTime(chk.timeCost, 'exam');
                     pushNotification('lab', p.uid, p.slotKey, chk.displayName + ' 结果已回');
@@ -98,20 +144,31 @@
         function openDiagnosisModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
             if (!p || p.inSurgery) return;
+            const showHint = isClinicalHintActive('diagnosis');
+            const isTempTutorialHint = !gameState.settings.hintsEnabled && showHint;
             const opts = getDiagnosisOptionsForDifficulty(p.caseData, gameState.difficulty);
+            const correctOpt = opts.find(o => o.correct);
+            const crossDeptHint = correctOpt && correctOpt.primaryDept && correctOpt.primaryDept !== gameState.department
+                ? `（主责科室为${getDeptPrimaryName(correctOpt.primaryDept)}，确诊后建议申请会诊）`
+                : '';
+            const hintBannerHtml = showHint
+                ? `<div class="modal-hint-banner">${isTempTutorialHint ? '教学指引：' : '临床提示：'}已标出符合当前病历与检查线索的诊断方向${crossDeptHint}。</div>`
+                : '';
             let html = `<div class="modal-header"><h2>诊断 · ${p.name}</h2>
         <button class="modal-close" id="modalClose">×</button></div>
-        <div class="modal-body">`;
+        <div class="modal-body">${hintBannerHtml}`;
             opts.forEach(o => {
-                html += `<div class="diag-option" data-diag-id="${o.id}" style="cursor:pointer;">
+                const isRightHint = showHint && o.correct;
+                html += `<div class="diag-option ${isRightHint ? 'hint-highlight' : ''}" data-diag-id="${o.id}" style="cursor:pointer;">
           <input type="radio" name="diag" value="${o.id}" ${p.diagnosisId===o.id?'checked':''}>
           <span>${o.label}</span>
           <span style="font-size:11px;color:var(--muted);">${getDeptPrimaryName(o.primaryDept)}</span>
-          ${gameState.settings.hintsEnabled&&o.correct?'<span class="hint-badge">提示</span>':''}
+          ${isRightHint ? '<span class="hint-badge">提示</span>' : ''}
         </div>`;
             });
             html +=
                 `</div><div class="modal-actions"><button class="btn-secondary" id="diagClose">取消</button><button class="btn-primary" id="diagConfirm">确认诊断</button></div>`;
+            if (typeof notifyTutorialAction === 'function') notifyTutorialAction('diag_modal_open');
             showModalHTML(html);
             document.getElementById('modalClose').addEventListener('click', closeModal);
             document.getElementById('diagClose').addEventListener('click', closeModal);
@@ -134,7 +191,11 @@
                     diagId,
                     diagOpt ? diagOpt.correct : false
                 );
+                if (diagOpt && !diagOpt.correct && typeof audioEngine !== 'undefined' && typeof audioEngine.triggerErrorMusic === 'function') {
+                    audioEngine.triggerErrorMusic();
+                }
                 recordEncyclopediaEntry(p);
+                if (typeof notifyTutorialAction === 'function') notifyTutorialAction('diag_submitted');
                 closeModal();
                 advanceTime(5, 'diagnosis');
                 updateConsultButtonState(p);
@@ -210,11 +271,15 @@
             const repeatWarning = p.surgeryResolved
                 ? '<div class="surgery-repeat-warn">提示：该患者已完成对症手术，再次预约手术将按重复手术扣分（-30 分）。</div>'
                 : '';
+            const noIndicationHint = gameState.settings.hintsEnabled && !plan.hasSurgicalIndication
+                ? '<div class="modal-hint-banner">临床提示：当前病例无手术指征，建议点击「取消」，优先采用药物/内科对症治疗。</div>'
+                : '';
 
             let html = `<div class="modal-header"><h2>预约手术 · ${escapeHtml(p.name)}</h2>
         <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
         <div class="modal-body">
           ${repeatWarning}
+          ${noIndicationHint}
           <p class="surgery-modal-hint">请结合当前病情在以下 3 个术式中选择一项（术前准备约 10 分钟，术后返回原床位）：</p>
           <div class="surgery-option-list">`;
 
@@ -271,13 +336,23 @@
             if (!p.diagnosisId) return;
             const diag = p.caseData.diagnosisOptions.find(o => o.id === p.diagnosisId);
             if (!diag || diag.primaryDept === gameState.department) return;
-            const targetDepts = DEPARTMENTS.filter(d => d.id !== gameState.department);
+            const showHint = isClinicalHintActive('consult');
+            const correctDept = diag.primaryDept;
+            let targetDepts = DEPARTMENTS.filter(d => d.id !== gameState.department);
+            if (showHint) {
+                targetDepts = [...targetDepts].sort((a, b) => Number(b.id === correctDept) - Number(a.id === correctDept));
+            }
+            const consultHintHtml = showHint
+                ? `<div class="modal-hint-banner">临床提示：当前诊断主责科室为<strong>${escapeHtml(getDeptName(correctDept))}</strong>，已为您置顶标出。</div>`
+                : '';
             let html = `<div class="modal-header"><h2>会诊申请 · ${p.name}</h2>
         <button class="modal-close" id="modalClose">×</button></div>
-        <div class="modal-body"><p>选择会诊科室：</p>`;
+        <div class="modal-body">${consultHintHtml}<p>选择会诊科室：</p>`;
             targetDepts.forEach(d => {
-                html += `<div class="short-list-option" data-dept-id="${d.id}" style="cursor:pointer;">
+                const isTarget = showHint && d.id === correctDept;
+                html += `<div class="short-list-option ${isTarget ? 'hint-highlight' : ''}" data-dept-id="${d.id}" style="cursor:pointer;">
           <span>${d.name}</span>
+          ${isTarget ? '<span class="hint-badge">提示</span>' : ''}
         </div>`;
             });
             html +=
@@ -298,6 +373,9 @@
                     } else {
                         gameState.wrongTreatments++;
                         pushNotification('change', p.uid, p.slotKey, '该科室无法处理此问题');
+                        if (typeof audioEngine !== 'undefined' && typeof audioEngine.triggerErrorMusic === 'function') {
+                            audioEngine.triggerErrorMusic();
+                        }
                     }
                     closeModal();
                     advanceTime(timeCost, 'consult');
@@ -311,15 +389,23 @@
             if (!p || p.inSurgery || GameScoring.isTreatmentResolved(p)) return;
             const isEasyMode = gameState.difficulty === 'easy' || gameState.difficulty === 'normal';
             if (isEasyMode) {
-                const choices = getShortDrugChoices(p.caseData);
+                const showHint = isClinicalHintActive('drug');
+                let choices = getShortDrugChoices(p.caseData);
+                if (showHint) {
+                    choices = [...choices].sort((a, b) => Number(b.quality === 'correct') - Number(a.quality === 'correct'));
+                }
+                const deferredHint = showHint && isDeferredCareCase(p.caseData)
+                    ? '<div class="modal-hint-banner">临床提示：本病例需暂缓用药，建议完善检查并请专科评估。</div>'
+                    : '';
                 let html = `<div class="modal-header"><h2>用药 · ${p.name}</h2>
           <button class="modal-close" id="modalClose">×</button></div>
-          <div class="modal-body"><p style="font-size:12px;color:var(--muted);">可多选</p>`;
+          <div class="modal-body">${deferredHint}<p style="font-size:12px;color:var(--muted);">可多选</p>`;
                 choices.forEach(c => {
                     const selected = p.drugsUsed.includes(c.id);
-                    html += `<div class="short-list-option ${selected?'selected':''} ${gameState.settings.hintsEnabled&&c.quality==='correct'?'hint-highlight':''}" data-drug-choice="${c.id}" style="cursor:pointer;">
+                    const isRight = showHint && c.quality === 'correct';
+                    html += `<div class="short-list-option ${selected?'selected':''} ${isRight?'hint-highlight':''}" data-drug-choice="${c.id}" style="cursor:pointer;">
             <span>${c.label}</span>
-            ${gameState.settings.hintsEnabled&&c.quality==='correct'?'<span class="hint-badge">提示</span>':''}
+            ${isRight?'<span class="hint-badge">提示</span>':''}
           </div>`;
                 });
                 html +=
@@ -354,9 +440,15 @@
                 let activeCategory = '';
                 let selectedDrugs = [...p.drugsUsed];
                 const categories = [...new Set(DRUGS.map(d => d.category))];
+                const showHint = isClinicalHintActive('drug');
+                const deferred = isDeferredCareCase(p.caseData);
+                const pharmHintHtml = showHint
+                    ? `<div class="modal-hint-banner">临床提示：${deferred ? '本病例建议暂不开药，点击下方标亮按钮完善评估。' : '已自动将推荐药物置顶并标出，可直接勾选开立。'}</div>`
+                    : '';
                 let html = `<div class="modal-header"><h2>药房 · ${p.name}</h2>
           <button class="modal-close" id="modalClose">×</button></div>
           <div class="modal-body">
+            ${pharmHintHtml}
             <input type="text" class="pharmacy-search" id="pharmSearch" placeholder="药名 / 拼音首字母 / 类别">
             <div class="category-chips" id="catChips">
               <button class="category-chip active" data-cat="">全部</button>`;
@@ -365,7 +457,7 @@
                 });
                 html += `</div><div class="pharmacy-list" id="pharmList"></div>
           </div><div class="modal-actions">
-            ${isDeferredCareCase(p.caseData)?'<button class="btn-secondary" id="drugNoTreatment">暂不开药，完善检查并请专科评估</button>':''}
+            ${deferred ? `<button class="btn-secondary ${showHint ? 'hint-highlight' : ''}" id="drugNoTreatment">暂不开药，完善检查并请专科评估${showHint ? ' <span class="hint-badge">提示</span>' : ''}</button>` : ''}
             <button class="btn-secondary" id="drugClose">取消</button><button class="btn-primary" id="drugConfirm">开立</button>
           </div>`;
                 showModalHTML(html);
@@ -374,6 +466,7 @@
                 const pharmList = document.getElementById('pharmList');
 
                 function renderPharmList() {
+                    const correctIds = p.caseData.correctDrugIds || [];
                     let drugs = DRUGS.filter(d => {
                         const q = searchQuery.toLowerCase();
                         const matchQ = !q || d.displayName.toLowerCase().includes(q) || (d
@@ -383,19 +476,22 @@
                         const matchC = !activeCategory || d.category === activeCategory;
                         return matchQ && matchC;
                     });
+                    if (showHint && correctIds.length > 0) {
+                        drugs = [...drugs].sort((a, b) => Number(correctIds.includes(b.id)) - Number(correctIds.includes(a.id)));
+                    }
                     let listHtml = '';
                     if (drugs.length === 0) {
                         listHtml = '<div class="empty-state">无匹配，试试拼音首字母或切换类别</div>';
                     } else {
                         drugs.forEach(d => {
                             const sel = selectedDrugs.includes(d.id);
-                            const isCorrect = (p.caseData.correctDrugIds || []).includes(d.id);
-                            listHtml += `<div class="pharmacy-row ${sel?'selected':''} ${gameState.settings.hintsEnabled&&isCorrect?'hint-highlight':''}" data-drug-id="${d.id}" style="cursor:pointer;">
+                            const isCorrect = correctIds.includes(d.id);
+                            listHtml += `<div class="pharmacy-row ${sel?'selected':''} ${showHint&&isCorrect?'hint-highlight':''}" data-drug-id="${d.id}" style="cursor:pointer;">
                 <span class="check-indicator">${sel?'✓':''}</span>
                 <span class="drug-name">${d.displayName}</span>
                 <span class="drug-indication">${d.indication}</span>
                 <span class="drug-cat">${d.category}</span>
-                ${gameState.settings.hintsEnabled&&isCorrect?'<span class="hint-badge">提示</span>':''}
+                ${showHint&&isCorrect?'<span class="hint-badge">提示</span>':''}
               </div>`;
                         });
                     }
@@ -453,15 +549,23 @@
             if (!p || p.inSurgery || GameScoring.isTreatmentResolved(p)) return;
             const isEasyMode = gameState.difficulty === 'easy' || gameState.difficulty === 'normal';
             if (isEasyMode) {
-                const choices = getShortDeviceChoices(p.caseData);
+                const showHint = isClinicalHintActive('device');
+                let choices = getShortDeviceChoices(p.caseData);
+                if (showHint) {
+                    choices = [...choices].sort((a, b) => Number(b.quality === 'correct') - Number(a.quality === 'correct'));
+                }
+                const devHintBanner = showHint && (p.caseData.correctDeviceIds || []).length === 0
+                    ? '<div class="modal-hint-banner">临床提示：本病例无必须使用的仪器治疗，如无需要可点击取消。</div>'
+                    : '';
                 let html = `<div class="modal-header"><h2>仪器 · ${p.name}</h2>
           <button class="modal-close" id="modalClose">×</button></div>
-          <div class="modal-body"><p style="font-size:12px;color:var(--muted);">可多选</p>`;
+          <div class="modal-body">${devHintBanner}<p style="font-size:12px;color:var(--muted);">可多选</p>`;
                 choices.forEach(c => {
                     const selected = p.devicesUsed.includes(c.id);
-                    html += `<div class="short-list-option ${selected?'selected':''} ${gameState.settings.hintsEnabled&&c.quality==='correct'?'hint-highlight':''}" data-device-choice="${c.id}" style="cursor:pointer;">
+                    const isRight = showHint && c.quality === 'correct';
+                    html += `<div class="short-list-option ${selected?'selected':''} ${isRight?'hint-highlight':''}" data-device-choice="${c.id}" style="cursor:pointer;">
             <span>${c.label}</span>
-            ${gameState.settings.hintsEnabled&&c.quality==='correct'?'<span class="hint-badge">提示</span>':''}
+            ${isRight?'<span class="hint-badge">提示</span>':''}
           </div>`;
                 });
                 html +=
@@ -495,9 +599,16 @@
                 let activeCategory = '';
                 let selectedDevs = [...p.devicesUsed];
                 const categories = [...new Set(DEVICES.map(d => d.category))];
+                const showHint = isClinicalHintActive('device');
+                const deferred = isDeferredCareCase(p.caseData);
+                const correctDevIds = p.caseData.correctDeviceIds || [];
+                const devHintHtml = showHint
+                    ? `<div class="modal-hint-banner">临床提示：${correctDevIds.length > 0 ? '已自动将推荐仪器置顶并标出，可直接勾选使用。' : (deferred ? '本病例建议暂缓治疗，完善检查并请专科评估。' : '本病例暂无必用仪器治疗。')}</div>`
+                    : '';
                 let html = `<div class="modal-header"><h2>设备科 · ${p.name}</h2>
           <button class="modal-close" id="modalClose">×</button></div>
           <div class="modal-body">
+            ${devHintHtml}
             <input type="text" class="pharmacy-search" id="devSearch" placeholder="仪器名 / 拼音首字母 / 类别">
             <div class="category-chips" id="devChips">
               <button class="category-chip active" data-cat="">全部</button>`;
@@ -506,7 +617,7 @@
                 });
                 html += `</div><div class="pharmacy-list" id="devList"></div>
           </div><div class="modal-actions">
-            ${isDeferredCareCase(p.caseData)?'<button class="btn-secondary" id="devNoTreatment">暂不开药，完善检查并请专科评估</button>':''}
+            ${deferred ? `<button class="btn-secondary ${showHint ? 'hint-highlight' : ''}" id="devNoTreatment">暂不开药，完善检查并请专科评估${showHint ? ' <span class="hint-badge">提示</span>' : ''}</button>` : ''}
             <button class="btn-secondary" id="devClose">取消</button><button class="btn-primary" id="devConfirm">使用</button>
           </div>`;
                 showModalHTML(html);
@@ -523,19 +634,22 @@
                         const matchC = !activeCategory || d.category === activeCategory;
                         return matchQ && matchC;
                     });
+                    if (showHint && correctDevIds.length > 0) {
+                        devs = [...devs].sort((a, b) => Number(correctDevIds.includes(b.id)) - Number(correctDevIds.includes(a.id)));
+                    }
                     let listHtml = '';
                     if (devs.length === 0) {
                         listHtml = '<div class="empty-state">无匹配</div>';
                     } else {
                         devs.forEach(d => {
                             const sel = selectedDevs.includes(d.id);
-                            const isCorrect = (p.caseData.correctDeviceIds || []).includes(d.id);
-                            listHtml += `<div class="pharmacy-row ${sel?'selected':''}" data-dev-id="${d.id}" style="cursor:pointer;">
+                            const isCorrect = correctDevIds.includes(d.id);
+                            listHtml += `<div class="pharmacy-row ${sel?'selected':''} ${showHint&&isCorrect?'hint-highlight':''}" data-dev-id="${d.id}" style="cursor:pointer;">
                 <span class="check-indicator">${sel?'✓':''}</span>
                 <span class="drug-name">${d.displayName}</span>
                 <span class="drug-indication">${d.purpose}</span>
                 <span class="drug-cat">${d.timeCost} 分钟</span>
-                ${gameState.settings.hintsEnabled&&isCorrect?'<span class="hint-badge">提示</span>':''}
+                ${showHint&&isCorrect?'<span class="hint-badge">提示</span>':''}
               </div>`;
                         });
                     }
@@ -676,6 +790,9 @@
                     if (p.critical) {
                         p.deathCountdown = Math.min(p.deathCountdown || getDeathCountdown(gameState.difficulty),
                             Math.max(5, (p.deathCountdown || getDeathCountdown(gameState.difficulty)) - 20));
+                    }
+                    if (typeof audioEngine !== 'undefined' && typeof audioEngine.triggerErrorMusic === 'function') {
+                        audioEngine.triggerErrorMusic();
                     }
                 }
             }

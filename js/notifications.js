@@ -80,6 +80,11 @@
             };
             entry.timerId = setTimeout(() => {
                 notifDismissTimers.delete(notifId);
+                if (typeof tutorialState !== 'undefined' && tutorialState.active &&
+                    typeof TUTORIAL_STEPS !== 'undefined' && TUTORIAL_STEPS[tutorialState.stepIndex]?.id === 'swipe_notif') {
+                    scheduleNotifDismiss(notifId, 6000);
+                    return;
+                }
                 const n = gameState.notifications.find(nn => nn.id === notifId);
                 if (n && !n.extracted && !notifDismissingIds.has(notifId) && gameState.screen === 'game') {
                     dismissNotification(notifId, false);
@@ -278,6 +283,9 @@
 
                 setTimeout(() => {
                     dismissNotification(notifId, false);
+                    if (typeof notifyTutorialAction === 'function') {
+                        notifyTutorialAction('swipe_notification', { notifId, direction });
+                    }
                 }, durationMs);
             };
 

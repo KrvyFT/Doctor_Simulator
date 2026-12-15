@@ -6,6 +6,9 @@
             pushNotification('lab', p.uid, p.slotKey, '查体完成');
             if (gameState.screen === 'game') saveGame();
             renderHUD();
+            if (typeof notifyTutorialAction === 'function') {
+                notifyTutorialAction('physical_exam', { patientId });
+            }
         }
 
         function standbyTime(minutes) {

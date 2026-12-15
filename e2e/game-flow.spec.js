@@ -478,15 +478,34 @@ test('first-time department selection prompts tutorial, runs spotlight tour, tog
     await expect(page.locator('.modal-panel')).toContainText('首次值班 · 新手教程');
     await page.locator('#btnTutorialAccept').click();
 
-    // Accepting enters shift immediately and opens spotlight tutorial step 1 / 7.
+    // Accepting enters shift immediately and opens interactive 10-step spotlight tutorial at 1 / 10.
     await expect(page.locator('#tutorialLayer')).toBeVisible();
-    await expect(page.locator('.tutorial-step-count')).toHaveText('1 / 7');
+    await expect(page.locator('.tutorial-step-count')).toHaveText('1 / 10');
     await page.locator('#btnTutorialNext').click();
-    await expect(page.locator('.tutorial-step-count')).toHaveText('2 / 7');
+    await expect(page.locator('.tutorial-step-count')).toHaveText('2 / 10');
+    await expect(page.locator('#tutorialTaskPill')).toHaveClass(/is-pending/);
 
-    // Jump straight to scoring & hints summary (step 7 / 7) and toggle hints on.
+    // Step 2 hands-on: click the highlighted patient slot through the 4-pane hole-punch mask -> auto advances to 3 / 10.
+    await page.locator('.slot-cell:not(.empty-slot)').first().click();
+    await expect(page.locator('.tutorial-step-count')).toHaveText('3 / 10');
+
+    // Step 3 hands-on: click physical exam -> auto advances to 4 / 10.
+    await page.locator('#btnPhysicalExam').click();
+    await expect(page.locator('.tutorial-step-count')).toHaveText('4 / 10');
+
+    // Step 5 hands-on: skip swipe step via button, then verify temporary exam modal hint does NOT mark shift as hints-penalized.
+    await page.locator('#btnTutorialNext').click();
+    await expect(page.locator('.tutorial-step-count')).toHaveText('5 / 10');
+    await page.locator('#btnExam').click();
+    await expect(page.locator('.modal-hint-banner')).toBeVisible();
+    await page.locator('[data-exam-id]').first().click();
+    await expect(page.locator('.tutorial-step-count')).toHaveText('6 / 10');
+    const penalizedByTutorial = await page.evaluate(() => Boolean(gameState.usedHintsThisShift));
+    expect(penalizedByTutorial).toBe(false);
+
+    // Jump straight to scoring & hints summary (step 10 / 10) and toggle hints on.
     await page.locator('#btnTutorialJumpScore').click();
-    await expect(page.locator('.tutorial-step-count')).toHaveText('7 / 7');
+    await expect(page.locator('.tutorial-step-count')).toHaveText('10 / 10');
     await expect(page.locator('.tutorial-score-grid')).toBeVisible();
     const hintsToggle = page.locator('#btnTutorialHintsToggle');
     await expect(hintsToggle).not.toHaveClass(/on/);
@@ -499,14 +518,17 @@ test('first-time department selection prompts tutorial, runs spotlight tour, tog
     const hintsEnabledNow = await page.evaluate(() => Boolean(gameState.settings.hintsEnabled));
     expect(hintsEnabledNow).toBe(true);
 
-    // Finish tutorial -> overlay closes cleanly, in-game HUD stays active.
+    // Finish tutorial -> overlay closes cleanly, clinical hint banner & workflow progress strip render with single primary focus.
     await page.locator('#btnTutorialNext').click();
     await expect(page.locator('#tutorialLayer')).toHaveCount(0);
+    await expect(page.locator('#clinicalHintBanner')).toBeVisible();
+    await expect(page.locator('#workflowProgressStrip')).toBeVisible();
+    await expect(page.locator('.action-pending-primary')).toHaveCount(1);
 
     // In-game header '?' button reopens tutorial in place without resetting shift time.
     await page.locator('#btnHudHelp').click();
     await expect(page.locator('#tutorialLayer')).toBeVisible();
-    await expect(page.locator('.tutorial-step-count')).toHaveText('1 / 7');
+    await expect(page.locator('.tutorial-step-count')).toHaveText('1 / 10');
     await page.keyboard.press('Escape');
     await expect(page.locator('#tutorialLayer')).toHaveCount(0);
 
@@ -526,7 +548,7 @@ test('first-time department selection prompts tutorial, runs spotlight tour, tog
     await page.locator('#btnSettings').click();
     await page.locator('#btnOpenTutorialFromSettings').click();
     await expect(page.locator('#tutorialLayer')).toBeVisible();
-    await expect(page.locator('.tutorial-step-count')).toHaveText('1 / 7');
+    await expect(page.locator('.tutorial-step-count')).toHaveText('1 / 10');
     await page.locator('#btnTutorialSkip').click();
     await expect(page.locator('#tutorialLayer')).toHaveCount(0);
 
@@ -549,6 +571,55 @@ test('first-time department selection prompts tutorial, runs spotlight tour, tog
     await expect(page.locator('.game-header')).toBeVisible();
     await expect(page.locator('body')).not.toHaveClass(/screen-wizard-active/);
     await expect(page.locator('.game-shell')).not.toHaveClass(/screen-enter-game/);
+
+    // Verify 8-bit dynamic music scene priority (error > critical > crowded > daily) and quick mute button.
+    const musicScenes = await page.evaluate(() => {
+        audioEngine.clearErrorMusic();
+        const prevPatients = gameState.patients;
+        const prevQueue = gameState.waitingQueue;
+        const prevCap = gameState.slotCap;
+
+        gameState.slotCap = 12;
+        gameState.waitingQueue = [];
+        gameState.patients = [
+            { uid: 'm1', status: 'active', critical: false, stabilized: false }
+        ];
+        const daily = audioEngine.computeMusicScene(gameState);
+
+        // 9 / 12 = 75% occupancy -> crowded
+        gameState.patients = Array.from({ length: 9 }, (_, i) => ({
+            uid: 'c' + i, status: 'active', critical: false, stabilized: false
+        }));
+        const crowded = audioEngine.computeMusicScene(gameState);
+
+        // Unstable critical overrides crowded -> critical
+        gameState.patients[0].critical = true;
+        const critical = audioEngine.computeMusicScene(gameState);
+
+        // Error music temporarily overrides critical -> error
+        audioEngine.triggerErrorMusic(10000);
+        const errorScene = audioEngine.computeMusicScene(gameState);
+
+        audioEngine.clearErrorMusic();
+        gameState.patients = prevPatients;
+        gameState.waitingQueue = prevQueue;
+        gameState.slotCap = prevCap;
+        return { daily, crowded, critical, errorScene };
+    });
+    expect(musicScenes).toEqual({
+        daily: 'daily',
+        crowded: 'crowded',
+        critical: 'critical',
+        errorScene: 'error'
+    });
+
+    const hudMusicBtn = page.locator('#btnHudMusic');
+    await expect(hudMusicBtn).toBeVisible();
+    await expect(hudMusicBtn).not.toHaveClass(/is-muted/);
+    await hudMusicBtn.click();
+    await expect(hudMusicBtn).toHaveClass(/is-muted/);
+    await hudMusicBtn.click();
+    await expect(hudMusicBtn).not.toHaveClass(/is-muted/);
 
     expect(pageErrors).toEqual([]);
 });
