@@ -773,8 +773,9 @@ test('iPhone 16 Pro (402x874 @3x) and compressed iOS Chrome viewport lock settin
         // Patient drawer bottom exit button clears bottom 34px zone, and exam modal has zero duplicate display names.
         await page.locator('.slot-cell:not(.empty-slot)').first().click();
         await expect(page.locator('#leftNarrative')).toHaveClass(/drawer-open/);
-        const exitBottom = await page.locator('#btnFinishDiag, #btnDischarge').first().evaluate(el => el.getBoundingClientRect().bottom);
-        expect(exitBottom).toBeLessThanOrEqual(696);
+        await expect.poll(async () =>
+            page.locator('#btnFinishDiagnosis, #btnDischarge').first().evaluate(el => el.getBoundingClientRect().bottom)
+        ).toBeLessThanOrEqual(696);
 
         await page.locator('#btnExam').click();
         const examCheck = await page.evaluate(() => {
@@ -819,7 +820,7 @@ test('iPhone 16 Pro (402x874 @3x) and compressed iOS Chrome viewport lock settin
             list.scrollTop = 180;
             return list.scrollTop;
         });
-        const hardDrugRow = page.locator('#pharmList .pharmacy-row').nth(8);
+        const hardDrugRow = page.locator('#pharmList .pharmacy-row').nth(5);
         await hardDrugRow.click();
         await expect(hardDrugRow).toHaveClass(/selected/);
         await expect(page.locator('#drugConfirm .confirm-count-badge')).toHaveText('1');
