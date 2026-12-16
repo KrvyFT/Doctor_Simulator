@@ -730,6 +730,7 @@ test('iPhone 16 Pro (402x874 @3x) and compressed iOS Chrome viewport lock settin
 
         // Compressed viewport simulating iOS Chrome top/bottom chrome (402x730): primary bottom buttons clear the bottom 34px zone (y <= 696).
         await page.setViewportSize({ width: 402, height: 730 });
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         const settingsDoneBottom = await page.locator('#settingsClose').evaluate(el => el.getBoundingClientRect().bottom);
         expect(settingsDoneBottom).toBeLessThanOrEqual(696);
         await page.locator('#settingsClose').click();
