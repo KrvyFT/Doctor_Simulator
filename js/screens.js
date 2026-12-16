@@ -836,13 +836,27 @@
                 }
             }
 
+            let arrowBelow = false;
+            let arrowShown = false;
             if (pointerArrow) {
                 if (rect && step.interactive && step.pointerLabel) {
+                    arrowShown = true;
                     pointerArrow.style.display = 'inline-flex';
-                    const arrowBelow = rect.top < 46;
+                    const preferBelowKeys = ['select_patient', 'swipe_notification', 'exam_submitted', 'diag_submitted'];
+                    const canPlaceBelow = rect.bottom + 38 <= vh - 8;
+                    const canPlaceAbove = rect.top >= 46;
+                    if (preferBelowKeys.includes(step.actionKey) && canPlaceBelow) {
+                        arrowBelow = true;
+                    } else if (!canPlaceAbove && canPlaceBelow) {
+                        arrowBelow = true;
+                    } else {
+                        arrowBelow = false;
+                    }
                     pointerArrow.classList.toggle('is-below', arrowBelow);
                     const centerX = Math.max(64, Math.min(vw - 64, rect.left + rect.width / 2));
-                    const arrowY = arrowBelow ? Math.min(vh - 34, rect.bottom + 8) : Math.max(8, rect.top - 34);
+                    const arrowY = arrowBelow
+                        ? Math.min(vh - 34, rect.bottom + 6)
+                        : Math.max(8, rect.top - 34);
                     pointerArrow.style.left = Math.round(centerX) + 'px';
                     pointerArrow.style.top = Math.round(arrowY) + 'px';
                 } else {
@@ -858,21 +872,25 @@
             }
 
             const popRect = popover.getBoundingClientRect();
-            const popW = Math.min(popRect.width || 380, vw - 24);
-            const popH = Math.min(popRect.height || 260, vh - 24);
-            const margin = 14;
-            const spaceBelow = vh - rect.bottom - margin;
-            const spaceAbove = rect.top - margin;
+            const margin = 12;
+            const popW = Math.min(popRect.width || 378, vw - margin * 2);
+            const popH = Math.min(popRect.height || 260, vh - margin * 2);
+            const arrowExtraBelow = arrowShown && arrowBelow ? 34 : 0;
+            const arrowExtraAbove = arrowShown && !arrowBelow ? 34 : 0;
+            const spaceBelow = vh - rect.bottom - margin - arrowExtraBelow;
+            const spaceAbove = rect.top - margin - arrowExtraAbove;
             const spaceRight = vw - rect.right - margin;
             const spaceLeft = rect.left - margin;
 
             let top = margin;
-            let left = Math.max(margin, Math.min(vw - popW - margin, rect.left + (rect.width - popW) / 2));
+            let left = popW >= vw - margin * 2 - 2
+                ? (vw - popW) / 2
+                : Math.max(margin, Math.min(vw - popW - margin, rect.left + (rect.width - popW) / 2));
 
-            if (spaceBelow >= popH + 10) {
-                top = rect.bottom + margin + (step.interactive && rect.top < 46 ? 32 : 0);
-            } else if (spaceAbove >= popH + 10) {
-                top = rect.top - popH - margin - (step.interactive && rect.top >= 46 ? 32 : 0);
+            if (spaceBelow >= popH + 8) {
+                top = rect.bottom + margin + arrowExtraBelow;
+            } else if (spaceAbove >= popH + 8) {
+                top = rect.top - popH - margin - arrowExtraAbove;
             } else if (spaceRight >= popW + 10 && vw >= 900) {
                 left = rect.right + margin;
                 top = Math.max(margin, Math.min(vh - popH - margin, rect.top));
@@ -881,9 +899,9 @@
                 top = Math.max(margin, Math.min(vh - popH - margin, rect.top));
             } else {
                 if (spaceAbove > spaceBelow) {
-                    top = Math.max(margin, rect.top - popH - 10);
+                    top = Math.max(margin, rect.top - popH - 10 - arrowExtraAbove);
                 } else {
-                    top = Math.min(vh - popH - margin, Math.max(margin, rect.bottom + 10));
+                    top = Math.min(vh - popH - margin, Math.max(margin, rect.bottom + 10 + arrowExtraBelow));
                 }
             }
 
@@ -1384,10 +1402,12 @@
                             <polygon points="7 5 15 10 7 15 7 5"></polygon>
                           </svg>
                         </span>
-                        <span class="home-btn-label">继续游戏</span>
+                        <span class="home-btn-copy">
+                          <span class="home-btn-label">继续游戏</span>
+                          <span class="home-btn-sub ${canContinue ? 'has-run' : ''}">${escapeHtml(continueNote)}</span>
+                        </span>
                         <span class="home-btn-chevron" aria-hidden="true">›</span>
                       </button>
-                      <div class="menu-entry-note ${canContinue ? 'has-run' : ''}">${escapeHtml(continueNote)}</div>
                     </div>
                     <div class="menu-entry">
                       <button class="btn-secondary home-action-btn" id="btnEncyclopedia">
@@ -1649,7 +1669,7 @@
                     (gameState.shiftNumber < 8 ? '进入下一关' : '返回主菜单') :
                     (gameState.criticalDeaths < 3 ? '继续下一班' : '结束');
                 container.innerHTML = `
-          <div class="menu-screen">
+          <div class="menu-screen handoff-screen">
             <h2>${handoffTitle}</h2>
             ${earlyLeaveHtml}
             <div class="handoff-cards">
@@ -1658,7 +1678,7 @@
               <div class="handoff-card"><div class="num" style="color:var(--warn);">${severeCount}</div><div class="label">病重</div></div>
               <div class="handoff-card"><div class="num" style="color:var(--ink);">${deathCount}</div><div class="label">死亡</div></div>
             </div>
-            <div style="margin:12px 0;">
+            <div class="handoff-summary">
               <h3>班次结算</h3>
               <p>总分：<strong>${score}</strong>（${getDifficultyName(gameState.difficulty)} × ${getDifficultyMultiplier(gameState.difficulty)}${gameState.usedHintsThisShift?' × 0.55 提示局':''}）</p>
               <div class="settle-stars">${starStr}</div>
@@ -1667,8 +1687,8 @@
               ${gameState.returnHospitalCount > 0 ? `<p style="color:var(--danger);font-size:12px;">离院后病情恶化返院：${gameState.returnHospitalCount} 人次（基础分 -${Math.abs(GameScoring.getReturnHospitalPenalty(gameState.returnHospitalCount))}，受难度倍率影响）</p>` : ''}
               ${unlockHtml}
             </div>
-            ${tipsHtml?'<div style="text-align:left;margin:8px 0;"><h4 style="font-weight:700;font-size:13px;">最容易被忽略</h4><ul style="padding-left:20px;font-size:12px;">'+tipsHtml+'</ul></div>':''}
-            <div class="menu-buttons">
+            ${tipsHtml?'<div class="handoff-tips"><h4>最容易被忽略</h4><ul>'+tipsHtml+'</ul></div>':''}
+            <div class="menu-buttons handoff-actions">
               <button class="btn-primary" id="btnNextAction">${nextAction}</button>
               <button class="btn-secondary" id="btnSettleMenu">主菜单</button>
             </div>
@@ -1889,7 +1909,7 @@
             }
 
             container.innerHTML = `
-        <div class="game-shell">
+        <div class="game-shell${gameState.notifications.length > 0 ? ' has-active-notifs' : ''}">
           <div class="game-header">
             <div>
               <div class="dept-title">${deptName} · ${shiftLabel}</div>
@@ -2025,11 +2045,10 @@
             const btnHudMusic = document.getElementById('btnHudMusic');
             if (btnHudMusic) {
                 btnHudMusic.addEventListener('click', () => {
-                    gameState.settings.music = !gameState.settings.music;
-                    if (gameState.settings.music) {
-                        audioEngine.startMusic();
+                    if (typeof audioEngine !== 'undefined' && typeof audioEngine.toggleMusicMute === 'function') {
+                        audioEngine.toggleMusicMute();
                     } else {
-                        audioEngine.stopMusic();
+                        gameState.settings.music = !gameState.settings.music;
                     }
                     saveGame();
                     renderGameHUD();
@@ -2168,30 +2187,118 @@
             }
         }
 
+        function attachSettingsHorizontalScrollLock(panel) {
+            if (!panel || typeof window === 'undefined') return;
+            const isCompactViewport = () => (typeof window.matchMedia === 'function'
+                ? window.matchMedia('(max-width: 1023px)').matches
+                : window.innerWidth <= 1023);
+            const body = panel.querySelector('.modal-body--settings');
+            const resetHorizontalScroll = () => {
+                if (!isCompactViewport()) return;
+                if (panel.scrollLeft !== 0) panel.scrollLeft = 0;
+                if (body && body.scrollLeft !== 0) body.scrollLeft = 0;
+            };
+            const isSliderTarget = (el) => Boolean(el && typeof el.closest === 'function' && el.closest('input[type="range"], .volume-slider-control'));
+            let startX = 0;
+            let startY = 0;
+            let tracking = false;
+            let lockedAxis = '';
+
+            panel.addEventListener('touchstart', event => {
+                if (!isCompactViewport() || !event.touches || event.touches.length !== 1 || isSliderTarget(event.target)) {
+                    tracking = false;
+                    lockedAxis = '';
+                    return;
+                }
+                startX = event.touches[0].clientX;
+                startY = event.touches[0].clientY;
+                tracking = true;
+                lockedAxis = '';
+                resetHorizontalScroll();
+            }, { passive: true });
+
+            panel.addEventListener('touchmove', event => {
+                if (!tracking || !isCompactViewport() || !event.touches || event.touches.length !== 1 || isSliderTarget(event.target)) return;
+                const dx = event.touches[0].clientX - startX;
+                const dy = event.touches[0].clientY - startY;
+                const absX = Math.abs(dx);
+                const absY = Math.abs(dy);
+                if (!lockedAxis && (absX > 6 || absY > 6)) {
+                    lockedAxis = absX > absY ? 'x' : 'y';
+                }
+                if (lockedAxis === 'x') {
+                    if (event.cancelable) event.preventDefault();
+                    resetHorizontalScroll();
+                }
+            }, { passive: false });
+
+            panel.addEventListener('touchend', () => {
+                tracking = false;
+                lockedAxis = '';
+                resetHorizontalScroll();
+            }, { passive: true });
+
+            panel.addEventListener('touchcancel', () => {
+                tracking = false;
+                lockedAxis = '';
+                resetHorizontalScroll();
+            }, { passive: true });
+
+            panel.addEventListener('wheel', event => {
+                if (!isCompactViewport()) return;
+                const absX = Math.abs(event.deltaX || 0);
+                const absY = Math.abs(event.deltaY || 0);
+                if (absX > 0 && absX >= absY) {
+                    if (event.cancelable) event.preventDefault();
+                    resetHorizontalScroll();
+                }
+            }, { passive: false });
+
+            panel.addEventListener('scroll', resetHorizontalScroll, { passive: true });
+            if (body) body.addEventListener('scroll', resetHorizontalScroll, { passive: true });
+        }
+
         function openSettingsModal() {
+            if (typeof syncNormalizedAudioSettings === 'function') {
+                syncNormalizedAudioSettings(gameState.settings);
+            }
             let html = `<div class="modal-header"><h2>设置</h2><button class="modal-close" id="modalClose">×</button></div>
-        <div class="modal-body">`;
+        <div class="modal-body modal-body--settings">`;
             const items = [
-                { key: 'hintsEnabled', label: '提示', desc: '全流程标出并置顶推荐检查、诊断、药械、会诊与手术指征（本班得分×0.55）', type: 'toggle' },
-                { key: 'abbrevTipsEnabled', label: '显示缩写提示', desc: '关闭后缩写不可点击', type: 'toggle' },
-                { key: 'sfx', label: '音效', desc: '按钮与通知音效', type: 'toggle' },
-                { key: 'music', label: '8-bit 背景音乐', desc: '日常 / 爆满 / 危重 / 失误四场景动态衔接', type: 'toggle' },
-                { key: 'musicVolume', label: '音乐音量', desc: '低 / 中 / 高', type: 'segmented', values: [
-                    { value: 'low', label: '低' },
-                    { value: 'medium', label: '中' },
-                    { value: 'high', label: '高' }
+                { key: 'hintsEnabled', label: '提示', type: 'toggle' },
+                { key: 'abbrevTipsEnabled', label: '显示缩写提示', type: 'toggle' },
+                { key: 'sfxVolume', label: '音效音量', type: 'slider', min: 0, max: 100, step: 1 },
+                { key: 'musicVolume', label: '音乐音量', type: 'slider', min: 0, max: 100, step: 1 },
+                { key: 'reduceMotion', label: '减少动效', type: 'toggle' },
+                { key: 'notifAutoDismissSec', label: '通知自动消失', type: 'segmented', values: [
+                    { value: 5, label: '5秒' },
+                    { value: 8, label: '8秒' },
+                    { value: 12, label: '12秒' }
                 ] },
-                { key: 'reduceMotion', label: '减少动效', desc: '与系统偏好并行', type: 'toggle' },
-                { key: 'notifAutoDismissSec', label: '通知自动消失', desc: '秒', type: 'segmented', values: [5, 8, 12] },
-                { key: 'fontScale', label: '界面文字', desc: '%', type: 'segmented', values: [90, 100, 110] },
-                { key: 'keepUnreadInStack', label: '通知跳转后保留未读', desc: '默认关闭', type: 'toggle' }
+                { key: 'fontScale', label: '界面文字', type: 'segmented', values: [
+                    { value: 90, label: '90%' },
+                    { value: 100, label: '100%' },
+                    { value: 110, label: '110%' }
+                ] },
+                { key: 'keepUnreadInStack', label: '通知跳转后保留未读', type: 'toggle' }
             ];
             items.forEach(item => {
                 const val = gameState.settings[item.key];
                 if (item.type === 'toggle') {
                     html += `<div class="settings-row">
-            <div><label>${item.label}</label><div class="settings-desc">${item.desc}</div></div>
-            <button class="toggle-switch ${val?'on':''}" data-setting="${item.key}"></button>
+            <label>${item.label}</label>
+            <button class="toggle-switch ${val?'on':''}" data-setting="${item.key}" aria-label="${item.label}"></button>
+          </div>`;
+                } else if (item.type === 'slider') {
+                    const pct = typeof normalizeVolumePercent === 'function'
+                        ? normalizeVolumePercent(val, item.key === 'sfxVolume' ? 80 : 70)
+                        : Math.max(0, Math.min(100, Number(val) || 0));
+                    html += `<div class="settings-row settings-row--slider">
+            <label for="slider_${item.key}">${item.label}</label>
+            <div class="volume-slider-control">
+              <input class="volume-slider" id="slider_${item.key}" type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="${pct}" data-slider-key="${item.key}" aria-label="${item.label}" style="--slider-pct:${pct}%">
+              <span class="volume-slider-val ${pct === 0 ? 'is-muted' : ''}" data-slider-val="${item.key}">${pct}%</span>
+            </div>
           </div>`;
                 } else if (item.type === 'segmented') {
                     let segHtml = '';
@@ -2201,14 +2308,14 @@
                         segHtml +=
                             `<button class="seg-btn ${val===v?'selected':''}" data-seg-key="${item.key}" data-seg-val="${v}">${label}</button>`;
                     });
-                    html += `<div class="settings-row">
-            <div><label>${item.label}</label><div class="settings-desc">${item.desc}</div></div>
+                    html += `<div class="settings-row settings-row--segmented">
+            <label>${item.label}</label>
             <div class="segmented">${segHtml}</div>
           </div>`;
                 }
             });
             html += `<div class="settings-row">
-                <div><label>新手教程</label><div class="settings-desc">实战聚光灯引导：模块用途、诊疗手术与得分标准</div></div>
+                <label>新手教程</label>
                 <button class="btn-secondary settings-tutorial-btn" id="btnOpenTutorialFromSettings" type="button">开始教程</button>
             </div>`;
             html += `<div class="settings-danger-zone">
@@ -2218,7 +2325,8 @@
             </div>`;
             html +=
                 `</div><div class="modal-actions"><button class="btn-secondary" id="settingsClose">完成</button></div>`;
-            showModalHTML(html);
+            showModalHTML(html, { panelClass: 'modal-panel--settings' });
+            attachSettingsHorizontalScrollLock(document.querySelector('.modal-panel--settings'));
             document.getElementById('modalClose').addEventListener('click', closeModal);
             document.getElementById('settingsClose').addEventListener('click', () => {
                 closeModal();
@@ -2235,27 +2343,58 @@
                         gameState.usedHintsThisShift = true;
                     }
                     if (key === 'reduceMotion') applyMotionPreference();
-                    if (key === 'music') {
-                        if (gameState.settings.music) audioEngine.startMusic();
-                        else audioEngine.stopMusic();
-                    }
                     saveGame();
                 });
+            });
+            document.querySelectorAll('[data-slider-key]').forEach(slider => {
+                const key = slider.dataset.sliderKey;
+                const readout = document.querySelector(`[data-slider-val="${key}"]`);
+                const applySliderValue = (rawVal, isCommit) => {
+                    const pct = Math.max(0, Math.min(100, Math.round(Number(rawVal) || 0)));
+                    slider.style.setProperty('--slider-pct', `${pct}%`);
+                    if (readout) {
+                        readout.textContent = `${pct}%`;
+                        readout.classList.toggle('is-muted', pct === 0);
+                    }
+                    if (key === 'sfxVolume') {
+                        if (typeof audioEngine !== 'undefined' && typeof audioEngine.setSfxVolume === 'function') {
+                            audioEngine.setSfxVolume(pct);
+                        } else {
+                            gameState.settings.sfxVolume = pct;
+                            gameState.settings.sfx = pct > 0;
+                        }
+                        if (isCommit && pct > 0 && typeof audioEngine !== 'undefined' && typeof audioEngine.playSfxPreview === 'function') {
+                            audioEngine.playSfxPreview();
+                        }
+                    } else if (key === 'musicVolume') {
+                        if (typeof audioEngine !== 'undefined' && typeof audioEngine.setMusicVolume === 'function') {
+                            audioEngine.setMusicVolume(pct);
+                        } else {
+                            gameState.settings.musicVolume = pct;
+                            gameState.settings.music = pct > 0;
+                            if (pct > 0) gameState.settings.lastMusicVolume = pct;
+                        }
+                        const hudMusicBtn = document.getElementById('btnHudMusic');
+                        if (hudMusicBtn) {
+                            hudMusicBtn.classList.toggle('is-muted', pct === 0);
+                            hudMusicBtn.setAttribute('aria-pressed', pct > 0 ? 'true' : 'false');
+                        }
+                    }
+                    if (isCommit) saveGame();
+                };
+                slider.addEventListener('input', () => applySliderValue(slider.value, false));
+                slider.addEventListener('change', () => applySliderValue(slider.value, true));
             });
             document.querySelectorAll('.seg-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const key = btn.dataset.segKey;
-                    const rawVal = btn.dataset.segVal;
-                    const val = key === 'musicVolume' ? rawVal : parseInt(rawVal, 10);
+                    const val = parseInt(btn.dataset.segVal, 10);
                     gameState.settings[key] = val;
                     document.querySelectorAll(`.seg-btn[data-seg-key="${key}"]`).forEach(b => b.classList
                         .remove('selected'));
                     btn.classList.add('selected');
                     if (key === 'fontScale') {
                         document.documentElement.style.setProperty('--font-scale', String(val / 100));
-                    }
-                    if (key === 'musicVolume' && typeof audioEngine !== 'undefined' && typeof audioEngine.setMusicVolume === 'function') {
-                        audioEngine.setMusicVolume(val);
                     }
                     saveGame();
                 });
@@ -2358,6 +2497,9 @@
                 if (raw) {
                     const save = JSON.parse(raw);
                     if (save.settings) gameState.settings = { ...gameState.settings, ...save.settings };
+                    if (typeof syncNormalizedAudioSettings === 'function') {
+                        syncNormalizedAudioSettings(gameState.settings);
+                    }
                     gameState.endlessBestShifts = save.endlessBestShifts || 0;
                     gameState.mode = save.mode || gameState.mode;
                     gameState.difficulty = save.difficulty || 'normal';

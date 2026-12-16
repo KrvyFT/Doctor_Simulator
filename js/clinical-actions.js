@@ -33,10 +33,11 @@
             }
         }
 
-        function showModalHTML(html) {
+        function showModalHTML(html, options = {}) {
             const container = document.getElementById('modalContainer');
             if (!container) return;
-            container.innerHTML = `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-panel" role="dialog" aria-modal="true">${html}</div></div>`;
+            const panelClass = options && options.panelClass ? ` ${options.panelClass}` : '';
+            container.innerHTML = `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-panel${panelClass}" role="dialog" aria-modal="true">${html}</div></div>`;
             document.getElementById('modalBackdrop').addEventListener('click', event => {
                 if (event.target.id === 'modalBackdrop') closeModal();
             });
@@ -78,28 +79,56 @@
             if (container) container.innerHTML = '';
         }
 
+        function getDeduplicatedChecksForPatient(patient, recIds) {
+            const caseExamIds = new Set((patient?.caseData?.exams || []).map(e => e && e.id).filter(Boolean));
+            const doneIds = new Set((patient?.examsDone || []).map(e => e && e.id).filter(Boolean));
+            const recSet = new Set(recIds || []);
+            const groupsByName = new Map();
+            CHECKS.forEach(chk => {
+                const key = chk.displayName || chk.id;
+                if (!groupsByName.has(key)) groupsByName.set(key, []);
+                groupsByName.get(key).push(chk);
+            });
+            const uniqueList = [];
+            groupsByName.forEach(group => {
+                const preferred =
+                    group.find(c => recSet.has(c.id)) ||
+                    group.find(c => caseExamIds.has(c.id)) ||
+                    group.find(c => doneIds.has(c.id)) ||
+                    group[0];
+                const aliasIds = group.map(c => c.id);
+                const isRec = aliasIds.some(id => recSet.has(id));
+                const isDone = aliasIds.some(id => doneIds.has(id));
+                uniqueList.push({ chk: preferred, aliasIds, isRec, isDone });
+            });
+            return uniqueList;
+        }
+
         function openExamModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
             if (!p || p.inSurgery) return;
             const showHint = isClinicalHintActive('exam');
             const isTempTutorialHint = !gameState.settings.hintsEnabled && showHint;
             const recIds = getRecommendedExamIdsForHint(p.caseData);
+            const uniqueChecks = getDeduplicatedChecksForPatient(p, recIds);
             const orderedChecks = showHint && recIds.length > 0
-                ? [...CHECKS].sort((a, b) => Number(recIds.includes(b.id)) - Number(recIds.includes(a.id)))
-                : CHECKS;
-            const remainingRec = recIds.filter(id => !p.examsDone.some(e => e.id === id)).length;
+                ? [...uniqueChecks].sort((a, b) => Number(b.isRec) - Number(a.isRec))
+                : uniqueChecks;
+            const remainingRec = uniqueChecks.filter(item => item.isRec && !item.isDone).length;
+            const totalRec = uniqueChecks.filter(item => item.isRec).length;
             const hintBannerHtml = showHint
-                ? `<div class="modal-hint-banner">${isTempTutorialHint ? '教学指引：' : '临床提示：'}${recIds.length > 0
-                    ? (remainingRec > 0 ? `本病例推荐完善 ${recIds.length} 项关键检查（已置顶标出，剩余 ${remainingRec} 项）。` : '本病例推荐检查均已完成。')
+                ? `<div class="modal-hint-banner">${isTempTutorialHint ? '教学指引：' : '临床提示：'}${totalRec > 0
+                    ? (remainingRec > 0 ? `本病例推荐完善 ${totalRec} 项关键检查（已置顶标出，剩余 ${remainingRec} 项）。` : '本病例推荐检查均已完成。')
                     : '本病例暂无必做辅助检查，可按需选择或直接关闭。'}</div>`
                 : '';
 
             let html = `<div class="modal-header"><h2>开具检查 · ${p.name}</h2>
         <button class="modal-close" id="modalClose">×</button></div>
         <div class="modal-body">${hintBannerHtml}`;
-            orderedChecks.forEach(chk => {
-                const done = p.examsDone.find(e => e.id === chk.id);
-                const isRec = showHint && recIds.includes(chk.id);
+            orderedChecks.forEach(item => {
+                const chk = item.chk;
+                const done = item.isDone;
+                const isRec = showHint && item.isRec;
                 html += `<div class="short-list-option ${isRec ? 'hint-highlight' : ''}" data-exam-id="${chk.id}" style="cursor:pointer;">
           <span>${chk.displayName}（${chk.timeCost} 分钟）</span>
           <span class="option-right-tags">
@@ -116,11 +145,15 @@
             document.querySelectorAll('[data-exam-id]').forEach(el => {
                 el.addEventListener('click', () => {
                     const examId = el.dataset.examId;
+                    const entry = uniqueChecks.find(item => item.chk.id === examId);
+                    if (entry && entry.isDone) return;
                     if (p.examsDone.find(e => e.id === examId)) return;
                     const chk = CHECKS.find(c => c.id === examId);
-                    const caseExam = p.caseData.exams?.find(ce => ce.id === examId);
+                    const aliasIds = entry ? entry.aliasIds : [examId];
+                    const caseExam = p.caseData.exams?.find(ce => aliasIds.includes(ce.id));
+                    const recordedId = caseExam ? caseExam.id : examId;
                     const resultText = caseExam ? caseExam.result : '检查结果已回报（示例）';
-                    p.examsDone.push({ id: examId, displayName: chk.displayName, result: resultText,
+                    p.examsDone.push({ id: recordedId, displayName: chk.displayName, result: resultText,
                         timeCost: chk.timeCost });
                     if (typeof notifyTutorialAction === 'function') notifyTutorialAction('exam_submitted');
                     closeModal();
@@ -384,6 +417,43 @@
             });
         }
 
+        function renderSelectionCheckMarkup() {
+            return `<span class="check-indicator select-check-badge" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
+                <path class="select-check-path" d="M3.2 8.4L6.5 11.6L12.8 4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>`;
+        }
+
+        function triggerOptionSelectMotion(el, isSelected) {
+            if (!el || !el.classList) return;
+            el.classList.remove('is-just-selected', 'is-just-deselected');
+            void el.offsetWidth;
+            const cls = isSelected ? 'is-just-selected' : 'is-just-deselected';
+            el.classList.add(cls);
+            clearTimeout(el._selectMotionTimer);
+            el._selectMotionTimer = setTimeout(() => {
+                el.classList.remove('is-just-selected', 'is-just-deselected');
+            }, isSelected ? 340 : 200);
+        }
+
+        function updateConfirmCountButton(btnId, baseLabel, count, animateBadge = false) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            const safeCount = Math.max(0, Number(count) || 0);
+            btn.innerHTML = safeCount > 0
+                ? `<span class="confirm-btn-text">${baseLabel}</span><span class="confirm-count-badge" aria-label="已选 ${safeCount} 项">${safeCount}</span>`
+                : `<span class="confirm-btn-text">${baseLabel}</span>`;
+            if (animateBadge && safeCount > 0) {
+                const badge = btn.querySelector('.confirm-count-badge');
+                if (badge) {
+                    badge.classList.remove('is-bumping');
+                    void badge.offsetWidth;
+                    badge.classList.add('is-bumping');
+                }
+            }
+        }
+
         function openDrugModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
             if (!p || p.inSurgery || GameScoring.isTreatmentResolved(p)) return;
@@ -399,30 +469,45 @@
                     : '';
                 let html = `<div class="modal-header"><h2>用药 · ${p.name}</h2>
           <button class="modal-close" id="modalClose">×</button></div>
-          <div class="modal-body">${deferredHint}<p style="font-size:12px;color:var(--muted);">可多选</p>`;
+          <div class="modal-body">${deferredHint}<p style="font-size:12px;color:var(--muted);margin-bottom:6px;">可多选</p>`;
                 choices.forEach(c => {
                     const selected = p.drugsUsed.includes(c.id);
                     const isRight = showHint && c.quality === 'correct';
-                    html += `<div class="short-list-option ${selected?'selected':''} ${isRight?'hint-highlight':''}" data-drug-choice="${c.id}" style="cursor:pointer;">
-            <span>${c.label}</span>
+                    html += `<div class="short-list-option treatment-choice-card ${selected?'selected':''} ${isRight?'hint-highlight':''}" data-drug-choice="${c.id}" role="checkbox" aria-checked="${selected ? 'true' : 'false'}" tabindex="0">
+            ${renderSelectionCheckMarkup()}
+            <span class="choice-label-text">${c.label}</span>
             ${isRight?'<span class="hint-badge">提示</span>':''}
           </div>`;
                 });
                 html +=
-                    `</div><div class="modal-actions"><button class="btn-secondary" id="drugClose">取消</button><button class="btn-primary" id="drugConfirm">开立</button></div>`;
+                    `</div><div class="modal-actions"><button class="btn-secondary" id="drugClose">取消</button><button class="btn-primary confirm-count-btn" id="drugConfirm">开立</button></div>`;
                 showModalHTML(html);
                 document.getElementById('modalClose').addEventListener('click', closeModal);
                 document.getElementById('drugClose').addEventListener('click', closeModal);
                 let selectedDrugs = [...p.drugsUsed];
+                updateConfirmCountButton('drugConfirm', '开立', selectedDrugs.length, false);
                 document.querySelectorAll('[data-drug-choice]').forEach(el => {
-                    el.addEventListener('click', () => {
+                    const toggleDrugChoice = () => {
                         const id = el.dataset.drugChoice;
-                        if (selectedDrugs.includes(id)) {
-                            selectedDrugs = selectedDrugs.filter(d => d !== id);
-                            el.classList.remove('selected');
-                        } else {
+                        const willSelect = !selectedDrugs.includes(id);
+                        if (willSelect) {
                             selectedDrugs.push(id);
-                            el.classList.add('selected');
+                        } else {
+                            selectedDrugs = selectedDrugs.filter(d => d !== id);
+                        }
+                        el.classList.toggle('selected', willSelect);
+                        el.setAttribute('aria-checked', willSelect ? 'true' : 'false');
+                        triggerOptionSelectMotion(el, willSelect);
+                        if (typeof audioEngine !== 'undefined' && typeof audioEngine.selectOption === 'function') {
+                            audioEngine.selectOption(willSelect);
+                        }
+                        updateConfirmCountButton('drugConfirm', '开立', selectedDrugs.length, true);
+                    };
+                    el.addEventListener('click', toggleDrugChoice);
+                    el.addEventListener('keydown', e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleDrugChoice();
                         }
                     });
                 });
@@ -458,14 +543,15 @@
                 html += `</div><div class="pharmacy-list" id="pharmList"></div>
           </div><div class="modal-actions">
             ${deferred ? `<button class="btn-secondary ${showHint ? 'hint-highlight' : ''}" id="drugNoTreatment">暂不开药，完善检查并请专科评估${showHint ? ' <span class="hint-badge">提示</span>' : ''}</button>` : ''}
-            <button class="btn-secondary" id="drugClose">取消</button><button class="btn-primary" id="drugConfirm">开立</button>
+            <button class="btn-secondary" id="drugClose">取消</button><button class="btn-primary confirm-count-btn" id="drugConfirm">开立</button>
           </div>`;
                 showModalHTML(html);
                 document.getElementById('modalClose').addEventListener('click', closeModal);
                 document.getElementById('drugClose').addEventListener('click', closeModal);
                 const pharmList = document.getElementById('pharmList');
+                updateConfirmCountButton('drugConfirm', '开立', selectedDrugs.length, false);
 
-                function renderPharmList() {
+                function renderPharmList(animateEnter = true) {
                     const correctIds = p.caseData.correctDrugIds || [];
                     let drugs = DRUGS.filter(d => {
                         const q = searchQuery.toLowerCase();
@@ -486,8 +572,8 @@
                         drugs.forEach(d => {
                             const sel = selectedDrugs.includes(d.id);
                             const isCorrect = correctIds.includes(d.id);
-                            listHtml += `<div class="pharmacy-row ${sel?'selected':''} ${showHint&&isCorrect?'hint-highlight':''}" data-drug-id="${d.id}" style="cursor:pointer;">
-                <span class="check-indicator">${sel?'✓':''}</span>
+                            listHtml += `<div class="pharmacy-row ${sel?'selected':''} ${showHint&&isCorrect?'hint-highlight':''}" data-drug-id="${d.id}" role="checkbox" aria-checked="${sel ? 'true' : 'false'}" tabindex="0">
+                ${renderSelectionCheckMarkup()}
                 <span class="drug-name">${d.displayName}</span>
                 <span class="drug-indication">${d.indication}</span>
                 <span class="drug-cat">${d.category}</span>
@@ -497,21 +583,37 @@
                     }
                     pharmList.innerHTML = listHtml;
                     pharmList.querySelectorAll('[data-drug-id]').forEach(el => {
-                        el.addEventListener('click', () => {
+                        const toggleDrugRow = () => {
                             const id = el.dataset.drugId;
-                            if (selectedDrugs.includes(id)) {
-                                selectedDrugs = selectedDrugs.filter(d => d !== id);
-                            } else {
+                            const willSelect = !selectedDrugs.includes(id);
+                            if (willSelect) {
                                 selectedDrugs.push(id);
+                            } else {
+                                selectedDrugs = selectedDrugs.filter(d => d !== id);
                             }
-                            renderPharmList();
+                            el.classList.toggle('selected', willSelect);
+                            el.setAttribute('aria-checked', willSelect ? 'true' : 'false');
+                            triggerOptionSelectMotion(el, willSelect);
+                            if (typeof audioEngine !== 'undefined' && typeof audioEngine.selectOption === 'function') {
+                                audioEngine.selectOption(willSelect);
+                            }
+                            updateConfirmCountButton('drugConfirm', '开立', selectedDrugs.length, true);
+                        };
+                        el.addEventListener('click', toggleDrugRow);
+                        el.addEventListener('keydown', e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                toggleDrugRow();
+                            }
                         });
                     });
-                    applyStaggerEntrance(pharmList, '.pharmacy-row', 8);
+                    if (animateEnter) {
+                        applyStaggerEntrance(pharmList, '.pharmacy-row', 8);
+                    }
                 }
                 document.getElementById('pharmSearch').addEventListener('input', (e) => {
                     searchQuery = e.target.value.trim();
-                    renderPharmList();
+                    renderPharmList(false);
                 });
                 document.querySelectorAll('#catChips .category-chip').forEach(chip => {
                     chip.addEventListener('click', () => {
@@ -519,7 +621,7 @@
                             .classList.remove('active'));
                         chip.classList.add('active');
                         activeCategory = chip.dataset.cat;
-                        renderPharmList();
+                        renderPharmList(true);
                     });
                 });
                 document.getElementById('drugConfirm').addEventListener('click', () => {
@@ -540,7 +642,7 @@
                     advanceTime(10, 'treatment');
                     renderHUD();
                 });
-                renderPharmList();
+                renderPharmList(true);
             }
         }
 
@@ -559,30 +661,45 @@
                     : '';
                 let html = `<div class="modal-header"><h2>仪器 · ${p.name}</h2>
           <button class="modal-close" id="modalClose">×</button></div>
-          <div class="modal-body">${devHintBanner}<p style="font-size:12px;color:var(--muted);">可多选</p>`;
+          <div class="modal-body">${devHintBanner}<p style="font-size:12px;color:var(--muted);margin-bottom:6px;">可多选</p>`;
                 choices.forEach(c => {
                     const selected = p.devicesUsed.includes(c.id);
                     const isRight = showHint && c.quality === 'correct';
-                    html += `<div class="short-list-option ${selected?'selected':''} ${isRight?'hint-highlight':''}" data-device-choice="${c.id}" style="cursor:pointer;">
-            <span>${c.label}</span>
+                    html += `<div class="short-list-option treatment-choice-card ${selected?'selected':''} ${isRight?'hint-highlight':''}" data-device-choice="${c.id}" role="checkbox" aria-checked="${selected ? 'true' : 'false'}" tabindex="0">
+            ${renderSelectionCheckMarkup()}
+            <span class="choice-label-text">${c.label}</span>
             ${isRight?'<span class="hint-badge">提示</span>':''}
           </div>`;
                 });
                 html +=
-                    `</div><div class="modal-actions"><button class="btn-secondary" id="devClose">取消</button><button class="btn-primary" id="devConfirm">使用</button></div>`;
+                    `</div><div class="modal-actions"><button class="btn-secondary" id="devClose">取消</button><button class="btn-primary confirm-count-btn" id="devConfirm">使用</button></div>`;
                 showModalHTML(html);
                 document.getElementById('modalClose').addEventListener('click', closeModal);
                 document.getElementById('devClose').addEventListener('click', closeModal);
                 let selectedDevs = [...p.devicesUsed];
+                updateConfirmCountButton('devConfirm', '使用', selectedDevs.length, false);
                 document.querySelectorAll('[data-device-choice]').forEach(el => {
-                    el.addEventListener('click', () => {
+                    const toggleDeviceChoice = () => {
                         const id = el.dataset.deviceChoice;
-                        if (selectedDevs.includes(id)) {
-                            selectedDevs = selectedDevs.filter(d => d !== id);
-                            el.classList.remove('selected');
-                        } else {
+                        const willSelect = !selectedDevs.includes(id);
+                        if (willSelect) {
                             selectedDevs.push(id);
-                            el.classList.add('selected');
+                        } else {
+                            selectedDevs = selectedDevs.filter(d => d !== id);
+                        }
+                        el.classList.toggle('selected', willSelect);
+                        el.setAttribute('aria-checked', willSelect ? 'true' : 'false');
+                        triggerOptionSelectMotion(el, willSelect);
+                        if (typeof audioEngine !== 'undefined' && typeof audioEngine.selectOption === 'function') {
+                            audioEngine.selectOption(willSelect);
+                        }
+                        updateConfirmCountButton('devConfirm', '使用', selectedDevs.length, true);
+                    };
+                    el.addEventListener('click', toggleDeviceChoice);
+                    el.addEventListener('keydown', e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleDeviceChoice();
                         }
                     });
                 });
@@ -618,14 +735,15 @@
                 html += `</div><div class="pharmacy-list" id="devList"></div>
           </div><div class="modal-actions">
             ${deferred ? `<button class="btn-secondary ${showHint ? 'hint-highlight' : ''}" id="devNoTreatment">暂不开药，完善检查并请专科评估${showHint ? ' <span class="hint-badge">提示</span>' : ''}</button>` : ''}
-            <button class="btn-secondary" id="devClose">取消</button><button class="btn-primary" id="devConfirm">使用</button>
+            <button class="btn-secondary" id="devClose">取消</button><button class="btn-primary confirm-count-btn" id="devConfirm">使用</button>
           </div>`;
                 showModalHTML(html);
                 document.getElementById('modalClose').addEventListener('click', closeModal);
                 document.getElementById('devClose').addEventListener('click', closeModal);
                 const devList = document.getElementById('devList');
+                updateConfirmCountButton('devConfirm', '使用', selectedDevs.length, false);
 
-                function renderDevList() {
+                function renderDevList(animateEnter = true) {
                     let devs = DEVICES.filter(d => {
                         const q = searchQuery.toLowerCase();
                         const matchQ = !q || d.displayName.toLowerCase().includes(q) || (d
@@ -644,8 +762,8 @@
                         devs.forEach(d => {
                             const sel = selectedDevs.includes(d.id);
                             const isCorrect = correctDevIds.includes(d.id);
-                            listHtml += `<div class="pharmacy-row ${sel?'selected':''} ${showHint&&isCorrect?'hint-highlight':''}" data-dev-id="${d.id}" style="cursor:pointer;">
-                <span class="check-indicator">${sel?'✓':''}</span>
+                            listHtml += `<div class="pharmacy-row ${sel?'selected':''} ${showHint&&isCorrect?'hint-highlight':''}" data-dev-id="${d.id}" role="checkbox" aria-checked="${sel ? 'true' : 'false'}" tabindex="0">
+                ${renderSelectionCheckMarkup()}
                 <span class="drug-name">${d.displayName}</span>
                 <span class="drug-indication">${d.purpose}</span>
                 <span class="drug-cat">${d.timeCost} 分钟</span>
@@ -655,21 +773,37 @@
                     }
                     devList.innerHTML = listHtml;
                     devList.querySelectorAll('[data-dev-id]').forEach(el => {
-                        el.addEventListener('click', () => {
+                        const toggleDevRow = () => {
                             const id = el.dataset.devId;
-                            if (selectedDevs.includes(id)) {
-                                selectedDevs = selectedDevs.filter(d => d !== id);
-                            } else {
+                            const willSelect = !selectedDevs.includes(id);
+                            if (willSelect) {
                                 selectedDevs.push(id);
+                            } else {
+                                selectedDevs = selectedDevs.filter(d => d !== id);
                             }
-                            renderDevList();
+                            el.classList.toggle('selected', willSelect);
+                            el.setAttribute('aria-checked', willSelect ? 'true' : 'false');
+                            triggerOptionSelectMotion(el, willSelect);
+                            if (typeof audioEngine !== 'undefined' && typeof audioEngine.selectOption === 'function') {
+                                audioEngine.selectOption(willSelect);
+                            }
+                            updateConfirmCountButton('devConfirm', '使用', selectedDevs.length, true);
+                        };
+                        el.addEventListener('click', toggleDevRow);
+                        el.addEventListener('keydown', e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                toggleDevRow();
+                            }
                         });
                     });
-                    applyStaggerEntrance(devList, '.pharmacy-row', 8);
+                    if (animateEnter) {
+                        applyStaggerEntrance(devList, '.pharmacy-row', 8);
+                    }
                 }
                 document.getElementById('devSearch').addEventListener('input', (e) => {
                     searchQuery = e.target.value.trim();
-                    renderDevList();
+                    renderDevList(false);
                 });
                 document.querySelectorAll('#devChips .category-chip').forEach(chip => {
                     chip.addEventListener('click', () => {
@@ -677,7 +811,7 @@
                             .classList.remove('active'));
                         chip.classList.add('active');
                         activeCategory = chip.dataset.cat;
-                        renderDevList();
+                        renderDevList(true);
                     });
                 });
                 document.getElementById('devConfirm').addEventListener('click', () => {
@@ -698,7 +832,7 @@
                     advanceTime(10, 'treatment');
                     renderHUD();
                 });
-                renderDevList();
+                renderDevList(true);
             }
         }
 

@@ -142,6 +142,51 @@
             }
         };
 
+        const LEGACY_MUSIC_VOLUME_PERCENT = {
+            low: 40,
+            medium: 70,
+            high: 100
+        };
+
+        function normalizeVolumePercent(raw, fallback = 70) {
+            if (typeof raw === 'string' && Object.prototype.hasOwnProperty.call(LEGACY_MUSIC_VOLUME_PERCENT, raw)) {
+                return LEGACY_MUSIC_VOLUME_PERCENT[raw];
+            }
+            const num = Number(raw);
+            if (!Number.isFinite(num)) return fallback;
+            return Math.max(0, Math.min(100, Math.round(num)));
+        }
+
+        function syncNormalizedAudioSettings(settings) {
+            if (!settings || typeof settings !== 'object') return settings;
+            if (settings.sfxVolume === undefined || settings.sfxVolume === null) {
+                settings.sfxVolume = settings.sfx === false ? 0 : 80;
+            } else {
+                settings.sfxVolume = normalizeVolumePercent(settings.sfxVolume, 80);
+            }
+            settings.sfx = settings.sfxVolume > 0;
+
+            const legacyOrNumericMusic = normalizeVolumePercent(settings.musicVolume, 70);
+            const fallbackLast = legacyOrNumericMusic > 0 ? legacyOrNumericMusic : 70;
+            if (settings.lastMusicVolume === undefined || settings.lastMusicVolume === null) {
+                settings.lastMusicVolume = fallbackLast;
+            } else {
+                const normalizedLast = normalizeVolumePercent(settings.lastMusicVolume, fallbackLast);
+                settings.lastMusicVolume = normalizedLast > 0 ? normalizedLast : 70;
+            }
+
+            if (settings.music === false && (typeof settings.musicVolume === 'string' || settings.musicVolume === undefined)) {
+                settings.musicVolume = 0;
+            } else {
+                settings.musicVolume = legacyOrNumericMusic;
+            }
+            if (settings.musicVolume > 0) {
+                settings.lastMusicVolume = settings.musicVolume;
+            }
+            settings.music = settings.musicVolume > 0;
+            return settings;
+        }
+
         const MUSIC_VOLUME_MAP = {
             low: 0.45,
             medium: 0.78,
@@ -219,17 +264,33 @@
                 return this.context;
             },
 
+            getSfxVolumePercent() {
+                if (!gameState || !gameState.settings) return 80;
+                if (gameState.settings.sfxVolume !== undefined) {
+                    return normalizeVolumePercent(gameState.settings.sfxVolume, 80);
+                }
+                return gameState.settings.sfx === false ? 0 : 80;
+            },
+
+            getSfxScale() {
+                const pct = this.getSfxVolumePercent();
+                if (pct <= 0 || !gameState.settings.sfx) return 0;
+                return Math.pow(pct / 100, 1.35) * 1.28;
+            },
+
             tone(frequency, duration = 0.04, volume = 0.045, type = 'sine') {
-                if (!gameState.settings.sfx) return;
+                const scale = this.getSfxScale();
+                if (scale <= 0) return;
                 const context = this.ensure();
                 if (!context) return;
                 const oscillator = context.createOscillator();
                 const gain = context.createGain();
                 const now = context.currentTime;
+                const scaledVolume = Math.max(0.0002, Math.min(0.45, volume * scale));
                 oscillator.type = type;
                 oscillator.frequency.setValueAtTime(frequency, now);
                 gain.gain.setValueAtTime(0.0001, now);
-                gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);
+                gain.gain.exponentialRampToValueAtTime(scaledVolume, now + 0.008);
                 gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
                 oscillator.connect(gain);
                 gain.connect(this.master);
@@ -239,6 +300,28 @@
 
             button() {
                 this.tone(520, 0.04, 0.035, 'triangle');
+            },
+
+            selectOption(isSelected) {
+                if (this.getSfxScale() <= 0) return;
+                if (isSelected) {
+                    this.tone(560, 0.045, 0.034, 'triangle');
+                    setTimeout(() => this.tone(790, 0.06, 0.03, 'triangle'), 42);
+                } else {
+                    this.tone(420, 0.04, 0.024, 'triangle');
+                }
+            },
+
+            playSfxPreview() {
+                if (this.getSfxScale() <= 0) return;
+                this.tone(620, 0.055, 0.045, 'triangle');
+                setTimeout(() => this.tone(840, 0.07, 0.04, 'triangle'), 60);
+            },
+
+            setSfxVolume(percent) {
+                const pct = normalizeVolumePercent(percent, 80);
+                gameState.settings.sfxVolume = pct;
+                gameState.settings.sfx = pct > 0;
             },
 
             notification(type) {
@@ -286,9 +369,17 @@
                 return false;
             },
 
+            getMusicVolumePercent() {
+                if (!gameState || !gameState.settings) return 70;
+                const pct = normalizeVolumePercent(gameState.settings.musicVolume, 70);
+                if (gameState.settings.music === false) return 0;
+                return pct;
+            },
+
             getVolumeScale() {
-                const key = (gameState.settings && gameState.settings.musicVolume) || 'medium';
-                return MUSIC_VOLUME_MAP[key] || MUSIC_VOLUME_MAP.medium;
+                const pct = this.getMusicVolumePercent();
+                if (pct <= 0) return 0;
+                return Math.pow(pct / 100, 1.15);
             },
 
             applyBusAtmosphere(rampSeconds = 0.4) {
@@ -641,9 +732,31 @@
             },
 
             setMusicVolume(level) {
-                if (!MUSIC_VOLUME_MAP[level]) return;
-                gameState.settings.musicVolume = level;
-                this.applyBusAtmosphere(0.2);
+                const pct = normalizeVolumePercent(level, 70);
+                gameState.settings.musicVolume = pct;
+                gameState.settings.music = pct > 0;
+                if (pct > 0) {
+                    gameState.settings.lastMusicVolume = pct;
+                    if (!this.musicPlaying) {
+                        this.startMusic();
+                    } else {
+                        this.applyBusAtmosphere(0.15);
+                    }
+                } else {
+                    this.stopMusic();
+                }
+            },
+
+            toggleMusicMute() {
+                const current = this.getMusicVolumePercent();
+                if (current > 0) {
+                    gameState.settings.lastMusicVolume = current;
+                    this.setMusicVolume(0);
+                    return false;
+                }
+                const restored = normalizeVolumePercent(gameState.settings.lastMusicVolume, 70);
+                this.setMusicVolume(restored > 0 ? restored : 70);
+                return true;
             },
 
             handleVisibilityChange() {
