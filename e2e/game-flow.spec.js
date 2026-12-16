@@ -623,3 +623,244 @@ test('first-time department selection prompts tutorial, runs spotlight tour, tog
 
     expect(pageErrors).toEqual([]);
 });
+
+test('iPhone 16 Pro (402x874 @3x) and compressed iOS Chrome viewport lock settings horizontal scroll and prevent bottom occlusion', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+        baseURL,
+        viewport: { width: 402, height: 874 },
+        deviceScaleFactor: 3,
+        hasTouch: true,
+        isMobile: true
+    });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    try {
+        await page.goto('/');
+        await page.evaluate(() => {
+            localStorage.setItem('dutyDoctorSim.save.v1', JSON.stringify({
+                version: 1,
+                tutorialPromptSeen: true,
+                settings: { hintsEnabled: true, reduceMotion: true, fontScale: 100 }
+            }));
+        });
+        await page.reload();
+
+        const dpr = await page.evaluate(() => window.devicePixelRatio);
+        expect(dpr).toBe(3);
+
+        // Homepage has zero horizontal overflow and inline continue subtitle.
+        const homeMetrics = await page.evaluate(() => ({
+            scrollW: document.documentElement.scrollWidth,
+            innerW: window.innerWidth,
+            outsideNotes: document.querySelectorAll('.menu-entry-note').length
+        }));
+        expect(homeMetrics.scrollW).toBeLessThanOrEqual(homeMetrics.innerW);
+        expect(homeMetrics.outsideNotes).toBe(0);
+
+        // Settings modal on iPhone 16 Pro (<= 1023px): clean rows (no .settings-desc), 2 continuous 0-100 volume sliders, zero horizontal overflow at 100% and 110% font scale, and horizontal wheel/touch blocked outside sliders.
+        await page.locator('#btnSettings').click();
+        await expect(page.locator('.modal-panel--settings')).toBeVisible();
+        await expect(page.locator('.modal-panel--settings .settings-desc')).toHaveCount(0);
+        await expect(page.locator('.settings-danger-zone p')).toContainText('此操作不可恢复');
+        await expect(page.locator('.seg-btn[data-seg-key="notifAutoDismissSec"][data-seg-val="8"]')).toHaveText('8秒');
+        await expect(page.locator('.seg-btn[data-seg-key="fontScale"][data-seg-val="100"]')).toHaveText('100%');
+
+        const sfxSlider = page.locator('#slider_sfxVolume');
+        const musicSlider = page.locator('#slider_musicVolume');
+        await expect(sfxSlider).toHaveAttribute('step', '1');
+        await expect(musicSlider).toHaveAttribute('step', '1');
+        await expect(page.locator('[data-slider-val="sfxVolume"]')).toHaveText('80%');
+        await expect(page.locator('[data-slider-val="musicVolume"]')).toHaveText('70%');
+
+        // Adjusting sliders updates audio settings & readouts, and dragging to 0% mutes cleanly.
+        await sfxSlider.fill('42');
+        await sfxSlider.dispatchEvent('input');
+        await sfxSlider.dispatchEvent('change');
+        await expect(page.locator('[data-slider-val="sfxVolume"]')).toHaveText('42%');
+
+        await musicSlider.fill('55');
+        await musicSlider.dispatchEvent('input');
+        await musicSlider.dispatchEvent('change');
+        await expect(page.locator('[data-slider-val="musicVolume"]')).toHaveText('55%');
+
+        await musicSlider.fill('0');
+        await musicSlider.dispatchEvent('input');
+        await musicSlider.dispatchEvent('change');
+        await expect(page.locator('[data-slider-val="musicVolume"]')).toHaveText('0%');
+        const mutedState = await page.evaluate(() => ({
+            sfx: gameState.settings.sfx,
+            sfxVolume: gameState.settings.sfxVolume,
+            music: gameState.settings.music,
+            musicVolume: gameState.settings.musicVolume,
+            lastMusicVolume: gameState.settings.lastMusicVolume
+        }));
+        expect(mutedState).toEqual({
+            sfx: true,
+            sfxVolume: 42,
+            music: false,
+            musicVolume: 0,
+            lastMusicVolume: 55
+        });
+
+        for (const scale of [100, 110]) {
+            await page.locator(`.seg-btn[data-seg-key="fontScale"][data-seg-val="${scale}"]`).click();
+            const settingsMetrics = await page.evaluate(() => {
+                const panel = document.querySelector('.modal-panel--settings');
+                const body = document.querySelector('.modal-body--settings');
+                const wheelEv = new WheelEvent('wheel', { deltaX: 120, deltaY: 0, cancelable: true, bubbles: true });
+                panel.dispatchEvent(wheelEv);
+                return {
+                    panelOverflow: panel.scrollWidth - panel.clientWidth,
+                    bodyOverflow: body.scrollWidth - body.clientWidth,
+                    panelScrollLeft: panel.scrollLeft,
+                    bodyScrollLeft: body.scrollLeft,
+                    touchAction: getComputedStyle(body).touchAction,
+                    wheelPrevented: wheelEv.defaultPrevented
+                };
+            });
+            expect(settingsMetrics.panelOverflow).toBeLessThanOrEqual(0);
+            expect(settingsMetrics.bodyOverflow).toBeLessThanOrEqual(0);
+            expect(settingsMetrics.panelScrollLeft).toBe(0);
+            expect(settingsMetrics.bodyScrollLeft).toBe(0);
+            expect(settingsMetrics.touchAction).toContain('pan-y');
+            expect(settingsMetrics.wheelPrevented).toBe(true);
+        }
+
+        // Compressed viewport simulating iOS Chrome top/bottom chrome (402x730): primary bottom buttons clear the bottom 34px zone (y <= 696).
+        await page.setViewportSize({ width: 402, height: 730 });
+        await expect.poll(async () =>
+            page.locator('#settingsClose').evaluate(el => el.getBoundingClientRect().bottom)
+        ).toBeLessThanOrEqual(696);
+        await page.locator('#settingsClose').click();
+
+        // Enter shift and verify HUD, notification clearance, patient drawer, deduplicated exam modal, and handoff screen on 402x730.
+        await page.locator('#btnCampaign').click();
+        await page.locator('[data-diff="normal"]').click();
+        await page.locator('#btnDiffNext').click();
+        await page.locator('#btnDeptNext').click();
+        await page.locator('#btnStartShift').click();
+        await expect(page.locator('.game-header')).toBeVisible();
+
+        // Top header quick-mute button restores the remembered non-zero music volume (55%) from 0%.
+        const hudMusicQuick = page.locator('#btnHudMusic');
+        await expect(hudMusicQuick).toHaveClass(/is-muted/);
+        await hudMusicQuick.click();
+        await expect(hudMusicQuick).not.toHaveClass(/is-muted/);
+        const restoredMusicVol = await page.evaluate(() => gameState.settings.musicVolume);
+        expect(restoredMusicVol).toBe(55);
+
+        const dockBottom = await page.locator('#btnMobileMore').evaluate(el => el.getBoundingClientRect().bottom);
+        expect(dockBottom).toBeLessThanOrEqual(696);
+
+        // Active notification shifts .main-hud down so outpatient heading is not occluded.
+        await page.evaluate(() => {
+            const active = gameState.patients.find(p => p.status === 'active');
+            if (active) pushNotification('admit', active.uid, active.slotKey, '新患者入院测试通知');
+        });
+        await expect(page.locator('.game-shell')).toHaveClass(/has-active-notifs/);
+        const notifClearance = await page.evaluate(() => {
+            const band = document.querySelector('.notification-band');
+            const firstHeading = document.querySelector('.slot-section h3');
+            return {
+                bandBottom: band.getBoundingClientRect().bottom,
+                headingTop: firstHeading.getBoundingClientRect().top
+            };
+        });
+        expect(notifClearance.headingTop).toBeGreaterThanOrEqual(notifClearance.bandBottom - 2);
+
+        // Patient drawer bottom exit button clears bottom 34px zone, and exam modal has zero duplicate display names.
+        await page.locator('.slot-cell:not(.empty-slot)').first().click();
+        await expect(page.locator('#leftNarrative')).toHaveClass(/drawer-open/);
+        await expect.poll(async () =>
+            page.locator('#btnFinishDiagnosis, #btnDischarge').first().evaluate(el => el.getBoundingClientRect().bottom)
+        ).toBeLessThanOrEqual(696);
+
+        await page.locator('#btnExam').click();
+        const examCheck = await page.evaluate(() => {
+            const labels = Array.from(document.querySelectorAll('[data-exam-id] > span:first-child'))
+                .map(el => el.textContent.trim());
+            return { total: labels.length, unique: new Set(labels).size };
+        });
+        expect(examCheck.total).toBe(examCheck.unique);
+        await expect.poll(async () =>
+            page.locator('#examClose').evaluate(el => el.getBoundingClientRect().bottom)
+        ).toBeLessThanOrEqual(696);
+        await page.locator('#examClose').click();
+
+        // Drug & device modals (normal short cards + hard full lists) show SVG check badges, selection count badges, and update in place without scroll jump.
+        await page.locator('#btnDrug').click();
+        await expect(page.locator('.treatment-choice-card .select-check-badge').first()).toBeVisible();
+        const drugChoice0 = page.locator('[data-drug-choice]').nth(0);
+        const drugChoice1 = page.locator('[data-drug-choice]').nth(1);
+        await drugChoice0.click();
+        await expect(drugChoice0).toHaveClass(/selected/);
+        await expect(drugChoice0).toHaveAttribute('aria-checked', 'true');
+        await expect(page.locator('#drugConfirm .confirm-count-badge')).toHaveText('1');
+        await drugChoice1.click();
+        await expect(page.locator('#drugConfirm .confirm-count-badge')).toHaveText('2');
+        await drugChoice0.click();
+        await expect(drugChoice0).not.toHaveClass(/selected/);
+        await expect(page.locator('#drugConfirm .confirm-count-badge')).toHaveText('1');
+        await page.locator('#drugClose').click();
+
+        await page.locator('#btnDevice').click();
+        const devChoice0 = page.locator('[data-device-choice]').first();
+        await expect(devChoice0.locator('.select-check-badge')).toBeVisible();
+        await devChoice0.click();
+        await expect(devChoice0).toHaveClass(/selected/);
+        await expect(page.locator('#devConfirm .confirm-count-badge')).toHaveText('1');
+        await page.locator('#devClose').click();
+
+        // Hard mode full pharmacy & device lists toggle selection in place without resetting scrollTop.
+        await page.evaluate(() => { gameState.difficulty = 'hard'; });
+        await page.locator('#btnDrug').click();
+        const pharmScrollBefore = await page.evaluate(() => {
+            const list = document.getElementById('pharmList');
+            list.scrollTop = 180;
+            return list.scrollTop;
+        });
+        const hardDrugRow = page.locator('#pharmList .pharmacy-row').nth(5);
+        await hardDrugRow.click();
+        await expect(hardDrugRow).toHaveClass(/selected/);
+        await expect(page.locator('#drugConfirm .confirm-count-badge')).toHaveText('1');
+        const pharmScrollAfter = await page.evaluate(() => document.getElementById('pharmList').scrollTop);
+        expect(Math.abs(pharmScrollAfter - pharmScrollBefore)).toBeLessThanOrEqual(2);
+        await page.locator('#drugClose').click();
+
+        await page.locator('#btnDevice').click();
+        const hardDevRow = page.locator('#devList .pharmacy-row').nth(3);
+        await hardDevRow.click();
+        await expect(hardDevRow).toHaveClass(/selected/);
+        await expect(page.locator('#devConfirm .confirm-count-badge')).toHaveText('1');
+        await page.locator('#devClose').click();
+
+        // Handoff settlement screen fits cleanly within 402x730 with action buttons above bottom 34px zone.
+        await page.evaluate(() => {
+            gameState.endedEarly = true;
+            gameState.screen = 'handoff';
+            renderScreen();
+        });
+        await expect(page.locator('#btnNextAction')).toBeVisible();
+        await expect.poll(async () =>
+            page.locator('#btnSettleMenu').evaluate(el => el.getBoundingClientRect().bottom)
+        ).toBeLessThanOrEqual(696);
+
+        // Narrow desktop / iPad portrait boundary (900x800 <= 1023px) also locks settings horizontal wheel.
+        await page.setViewportSize({ width: 900, height: 800 });
+        await page.locator('#btnSettleMenu').click();
+        await page.locator('#btnSettings').click();
+        const tabletWheelPrevented = await page.evaluate(() => {
+            const panel = document.querySelector('.modal-panel--settings');
+            const wheelEv = new WheelEvent('wheel', { deltaX: 100, deltaY: 0, cancelable: true, bubbles: true });
+            panel.dispatchEvent(wheelEv);
+            return wheelEv.defaultPrevented && panel.scrollWidth <= panel.clientWidth;
+        });
+        expect(tabletWheelPrevented).toBe(true);
+
+        expect(pageErrors).toEqual([]);
+    } finally {
+        await context.close();
+    }
+});

@@ -407,6 +407,10 @@
             const activeTopId = gameState.extractedNotifId || (visible[0]?.id || null);
             if (band && band.classList) {
                 band.classList.toggle('has-notifications', visible.length > 0);
+                const shell = typeof band.closest === 'function' ? band.closest('.game-shell') : null;
+                if (shell && shell.classList) {
+                    shell.classList.toggle('has-active-notifs', visible.length > 0);
+                }
             }
             let html = '';
             visible.forEach((n, idx) => {
