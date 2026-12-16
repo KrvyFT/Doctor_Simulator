@@ -730,9 +730,9 @@ test('iPhone 16 Pro (402x874 @3x) and compressed iOS Chrome viewport lock settin
 
         // Compressed viewport simulating iOS Chrome top/bottom chrome (402x730): primary bottom buttons clear the bottom 34px zone (y <= 696).
         await page.setViewportSize({ width: 402, height: 730 });
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        const settingsDoneBottom = await page.locator('#settingsClose').evaluate(el => el.getBoundingClientRect().bottom);
-        expect(settingsDoneBottom).toBeLessThanOrEqual(696);
+        await expect.poll(async () =>
+            page.locator('#settingsClose').evaluate(el => el.getBoundingClientRect().bottom)
+        ).toBeLessThanOrEqual(696);
         await page.locator('#settingsClose').click();
 
         // Enter shift and verify HUD, notification clearance, patient drawer, deduplicated exam modal, and handoff screen on 402x730.
@@ -781,11 +781,12 @@ test('iPhone 16 Pro (402x874 @3x) and compressed iOS Chrome viewport lock settin
         const examCheck = await page.evaluate(() => {
             const labels = Array.from(document.querySelectorAll('[data-exam-id] > span:first-child'))
                 .map(el => el.textContent.trim());
-            const closeBottom = document.getElementById('examClose').getBoundingClientRect().bottom;
-            return { total: labels.length, unique: new Set(labels).size, closeBottom };
+            return { total: labels.length, unique: new Set(labels).size };
         });
         expect(examCheck.total).toBe(examCheck.unique);
-        expect(examCheck.closeBottom).toBeLessThanOrEqual(696);
+        await expect.poll(async () =>
+            page.locator('#examClose').evaluate(el => el.getBoundingClientRect().bottom)
+        ).toBeLessThanOrEqual(696);
         await page.locator('#examClose').click();
 
         // Drug & device modals (normal short cards + hard full lists) show SVG check badges, selection count badges, and update in place without scroll jump.
@@ -842,8 +843,9 @@ test('iPhone 16 Pro (402x874 @3x) and compressed iOS Chrome viewport lock settin
             renderScreen();
         });
         await expect(page.locator('#btnNextAction')).toBeVisible();
-        const handoffBottom = await page.locator('#btnSettleMenu').evaluate(el => el.getBoundingClientRect().bottom);
-        expect(handoffBottom).toBeLessThanOrEqual(696);
+        await expect.poll(async () =>
+            page.locator('#btnSettleMenu').evaluate(el => el.getBoundingClientRect().bottom)
+        ).toBeLessThanOrEqual(696);
 
         // Narrow desktop / iPad portrait boundary (900x800 <= 1023px) also locks settings horizontal wheel.
         await page.setViewportSize({ width: 900, height: 800 });
