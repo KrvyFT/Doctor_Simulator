@@ -637,7 +637,7 @@
                 'return_urgent',
                 p.uid,
                 freeSlot || 'waiting',
-                '病情恶化返院（复杂度 ' + prevComplexity + ' → ' + p.complexity + '）',
+                '病情恶化返院 · 基础分 ' + GameScoring.getReturnHospitalPenalty(1) + '（复杂度 ' + prevComplexity + ' → ' + p.complexity + '）',
                 {
                     prevComplexity,
                     currentComplexity: p.complexity,
@@ -782,6 +782,64 @@
             });
         }
 
+        function signedPoints(value) {
+            return value > 0 ? '+' + value : String(value);
+        }
+
+        // The cached total may predate the last action. Price both sides with
+        // the same scoring rules while retaining the rating the player saw.
+        function startDischargeReceipt(p) {
+            return {
+                ratingBefore: gameState.shiftRating,
+                rawBefore: getRawShiftRating(),
+                scoreBefore: calculateScore(),
+                previousRating: p.completenessScored ? p.completenessRatingDelta || 0 : 0,
+                previousScore: p.completenessScored ? p.completenessScoreDelta || 0 : 0
+            };
+        }
+
+        function settleDischarge(before, p, report = null, unstable = false) {
+            const ratingAfter = calculateShiftRating();
+            updateShiftRatingDisplay();
+            const scoreAfter = calculateScore();
+            const ratingNet = ratingAfter - before.ratingBefore;
+            const completeness = report ? report.ratingDelta - before.previousRating : 0;
+            // Only patient load, occupancy and completeness change at discharge.
+            // Separate the displayed limit from the uncapped change.
+            const rawDelta = getRawShiftRating() - before.rawBefore;
+            return {
+                ...before, ratingAfter, ratingNet, scoreAfter,
+                scoreNet: scoreAfter - before.scoreBefore,
+                loadDelta: rawDelta - completeness,
+                adjustment: ratingNet - rawDelta,
+                baseDelta: report ? report.scoreDelta - before.previousScore : unstable ? -30 : 0,
+                multiplier: Number(getScoreMultiplier().toFixed(4)),
+                monitoring: p.postDischargeMonitor?.shouldDeteriorate === true,
+                windowMinutes: p.postDischargeMonitor?.windowMinutes
+            };
+        }
+
+        function receiptSummary(receipt) {
+            return `当班净变化 ${signedPoints(receipt.ratingNet)} · 总分 ${signedPoints(receipt.scoreNet)} · 查看明细`;
+        }
+
+        function renderDischargeReceipt(r, report) {
+            if (!r) return '';
+            const row = (label, value) => `<div><span>${label}</span><span>${value}</span></div>`;
+            const points = signedPoints;
+            return `<section class="score-receipt">
+                ${row('离院后负荷与床位压力变化', points(r.loadDelta))}
+                ${report && r.previousRating ? row('撤销上次完整性奖惩', points(-r.previousRating)) : ''}
+                ${report ? row('本次诊断完整性', points(report.ratingDelta)) : ''}
+                ${r.adjustment ? row('评分上下限与刷新修正', points(r.adjustment)) : ''}
+                ${row('<strong>当班净变化</strong>', `<strong>${points(r.ratingBefore)} → ${points(r.ratingAfter)}（${points(r.ratingNet)}）</strong>`)}
+                ${row(report ? '完整性基础分净变化' : '不稳定出院基础分', points(r.baseDelta))}
+                ${row('<strong>累计总分变化</strong>', `<strong>${r.scoreBefore} → ${r.scoreAfter}（${points(r.scoreNet)}）</strong>`)}
+                <p>总分计入当班净变化和基础分变动，按 ×${r.multiplier} 计算后向下取整，最低为 0。</p>
+                <p>${r.monitoring ? `离院后 ${r.windowMinutes} 分钟内若恶化返院，另计返院基础分 ${GameScoring.getReturnHospitalPenalty(1)}，本次未扣。返院会重新计算在院负荷。` : '本次无恶化返院扣分。'}</p>
+            </section>`;
+        }
+
         function handleFinishDiagnosis(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
             if (!p || p.status !== 'active' || p.inSurgery) return;
@@ -794,6 +852,7 @@
                 department: gameState.department,
                 isOutpatientOrER: true
             });
+            const before = startDischargeReceipt(p);
             GameScoring.applyCompletenessScore(p, gameState, report);
             gameState.finishedDiagnosesCount = (gameState.finishedDiagnosesCount || 0) + 1;
 
@@ -813,20 +872,13 @@
                 isOutpatientOrER: true
             });
 
-            calculateShiftRating();
-            updateShiftRatingDisplay();
-            calculateScore();
-
-            const ratingSign = report.ratingDelta > 0 ? '+' : '';
-            const scoreSign = report.scoreDelta > 0 ? '+' : '';
-            const deltaText = (report.ratingDelta !== 0 || report.scoreDelta !== 0)
-                ? `当班评分 ${ratingSign}${report.ratingDelta} / 总分 ${scoreSign}${report.scoreDelta}`
-                : '当班评分 ±0 / 总分 ±0';
+            report.receipt = settleDischarge(before, p, report);
+            const deltaText = receiptSummary(report.receipt);
             pushNotification(
                 'finish_diag',
                 p.uid,
                 dischargedFrom || '已出院',
-                `诊断完整性 ${report.totalScore}分（${report.grade}）· ${deltaText} · 点击查看明细`,
+                `诊断完整性 ${report.totalScore}分（${report.grade}）· ${deltaText}`,
                 { report }
             );
 
@@ -866,9 +918,10 @@
                         <div class="completeness-score-num">${report.totalScore}<span>分</span></div>
                         <div class="completeness-summary-meta">
                             <div class="completeness-grade-badge">${escapeHtml(report.grade)}</div>
-                            <div class="completeness-impact">当班评分 ${ratingSign}${report.ratingDelta} · 总分 ${scoreSign}${report.scoreDelta}</div>
+                            <div class="completeness-impact">完整性奖惩 · 当班 ${ratingSign}${report.ratingDelta} / 基础分 ${scoreSign}${report.scoreDelta}</div>
                         </div>
                     </div>
+                    ${renderDischargeReceipt(report.receipt, report)}
                     <div class="completeness-list">${breakdownHtml}</div>
                     ${penaltiesHtml}
                 </div>
@@ -883,6 +936,7 @@
         function handleDischarge(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
             if (!p || p.status !== 'active' || p.inSurgery) return;
+            const before = startDischargeReceipt(p);
             const unstableFaceIds = ['F3', 'F4', 'F5', 'F6', 'F7'];
             const isUnstable = unstableFaceIds.includes(p.faceId) ||
                 (p.faceId === 'F8' && !p.stabilized);
@@ -895,13 +949,9 @@
                 source: 'discharge',
                 isOutpatientOrER: false
             });
-            if (isUnstable) {
-                gameState.unstableDischarges++;
-                gameState.score = Math.max(0, (gameState.score || 0) - 30);
-            }
-            calculateShiftRating();
-            updateShiftRatingDisplay();
-            pushNotification('followup', p.uid, dischargedFrom || '已出院', p.name + ' 已办理出院');
+            if (isUnstable) gameState.unstableDischarges++;
+            const receipt = settleDischarge(before, p, null, isUnstable);
+            pushNotification('followup', p.uid, dischargedFrom || '已出院', receiptSummary(receipt), { receipt });
             scheduleLegacyFollowupIfNeeded(p, isUnstable);
             saveGame();
             renderHUD();
@@ -1015,12 +1065,43 @@
             movePatientToWard(p, freeWard);
         }
 
-        function openFullChart(patientId) {
-            const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p) return;
+        function renderVisitSupplement(p) {
+            const sections = [];
+            function addNote(title, text) {
+                sections.push(`<section><h4>${title}</h4><p>${escapeHtml(text)}</p></section>`);
+            }
+            if (p.hasSeenPhysicalExam) {
+                addNote('本次查体', p.caseData.physicalExam || '已完成查体');
+            }
+            if (p.examsDone.length) {
+                const rows = p.examsDone.map(exam => {
+                    // Keep simulated reports distinct from actual case findings.
+                    const example = exam.result === '检查结果已回报（示例）';
+                    return `<div><dt>${escapeHtml(exam.displayName)}</dt>
+                        <dd>${example ? '<span class="chart-example">已回报（示例）</span>' : escapeHtml(exam.result)}</dd></div>`;
+                }).join('');
+                sections.push(`<section><h4>已回报检查 <span>${p.examsDone.length} 项</span></h4>
+                    <dl class="chart-results">${rows}</dl></section>`);
+            }
+            if (p.diagnosisId) {
+                const diagnosis = p.caseData.diagnosisOptions.find(d => d.id === p.diagnosisId);
+                addNote('值班医师诊断', diagnosis?.label || p.diagnosisId);
+            }
+            if (p.inSurgery && p.surgeryState) {
+                addNote('手术中', `${p.surgeryState.displayName}（预计 ${formatTime(p.surgeryState.completeAt)} 回床）`);
+            }
+            if (p.surgeryHistory?.length) {
+                const rows = p.surgeryHistory.map(s => `<div><dt>${escapeHtml(s.completedAt)}</dt>
+                    <dd>${escapeHtml(s.summary)}</dd></div>`).join('');
+                sections.push(`<section><h4>手术记录</h4><dl class="chart-results chart-operations">${rows}</dl></section>`);
+            }
+            return `<section class="chart-supplement"><h3>本次就诊补充</h3>
+                ${sections.join('') || '<p>暂无补充记录。</p>'}</section>`;
+        }
+
+        function renderPatientChart(p, body, type = p.slotKey?.startsWith('wd-') ? 'admission' : 'outpatient', animate = false) {
             const caseData = p.caseData;
             const chart = caseData.formalChart || {};
-            const defaultType = p.slotKey?.startsWith('wd-') ? 'admission' : 'outpatient';
             const commonFields = [
                 ['chiefComplaintFormal', '主诉'],
                 ['presentIllness', '现病史'],
@@ -1043,56 +1124,54 @@
                 ['recordSignedBy', '医师签名']
             ];
 
-            function renderChart(type, body) {
-                const fields = [];
-                fields.push(['__visitTime', '就诊时间'], ['__deptLabel', '科别']);
-                if (type === 'admission') fields.push(['demographics', '一般项目']);
-                fields.push(...commonFields);
-                if (type === 'admission') fields.push(...admissionExtraAfterAllergy);
-                fields.push(...afterAllergy);
-                if (type === 'admission') fields.push(...admissionExam);
-                fields.push(...ending);
-                let html = `<div class="chart-type-switch" role="group" aria-label="病历类型">
-                    <button data-chart-type="outpatient" class="${type === 'outpatient' ? 'selected' : ''}">门急诊</button>
-                    <button data-chart-type="admission" class="${type === 'admission' ? 'selected' : ''}">入院记录</button>
-                </div>`;
-                fields.forEach(([key, label]) => {
-                    let value = key === '__visitTime' ? formatTime(p.visitMinutes ?? gameState.gameMinutes) :
-                        key === '__deptLabel' ? getDeptName(caseData.department || gameState.department) :
-                        chart[key];
-                    if (!value && key === 'demographics') {
-                        value = `${p.sex === 'female' ? '女' : '男'}，年龄 ${p.age} 岁；病史由本人或家属陈述。`;
-                    }
-                    if (!value) return;
-                    html += `<section class="chart-section"><h3>${label}</h3><p>${escapeHtml(value)}</p></section>`;
+            const fields = [];
+            fields.push(['__visitTime', '就诊时间'], ['__deptLabel', '科别']);
+            if (type === 'admission') fields.push(['demographics', '一般项目']);
+            fields.push(...commonFields);
+            if (type === 'admission') fields.push(...admissionExtraAfterAllergy);
+            fields.push(...afterAllergy);
+            if (type === 'admission') fields.push(...admissionExam);
+            fields.push(...ending);
+            let html = `<div class="chart-type-switch" role="group" aria-label="病历类型">
+                <button data-chart-type="outpatient" class="${type === 'outpatient' ? 'selected' : ''}" aria-pressed="${type === 'outpatient'}">门急诊</button>
+                <button data-chart-type="admission" class="${type === 'admission' ? 'selected' : ''}" aria-pressed="${type === 'admission'}">入院记录</button>
+            </div>`;
+            fields.forEach(([key, label]) => {
+                let value = key === '__visitTime' ? formatTime(p.visitMinutes ?? gameState.gameMinutes) :
+                    key === '__deptLabel' ? getDeptName(caseData.department || gameState.department) :
+                    chart[key];
+                if (!value && key === 'demographics') {
+                    value = `${p.sex === 'female' ? '女' : '男'}，年龄 ${p.age} 岁；病史由本人或家属陈述。`;
+                }
+                if (!value) return;
+                html += `<section class="chart-section"><h3>${label}</h3><p>${escapeHtml(value)}</p></section>`;
+            });
+            html += `${renderVisitSupplement(p)}
+            ${chart.sourceNote ? `<p class="chart-source">资料来源：${escapeHtml(chart.sourceNote)}</p>` : ''}
+            <p class="chart-disclaimer">虚构教学病例 · 非真实诊疗建议</p>`;
+            body.innerHTML = html;
+            body.dataset.chartType = type;
+            body.querySelectorAll('[data-chart-type]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const nextType = button.dataset.chartType;
+                    if (nextType === type) return;
+                    renderPatientChart(p, body, nextType, animate);
+                    body.scrollTop = 0;
+                    body.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
                 });
-                const supplements = [];
-                if (p.hasSeenPhysicalExam) supplements.push(`本次查体：${caseData.physicalExam || '已完成查体'}`);
-                if (p.examsDone.length) {
-                    supplements.push(`已回报检查：${p.examsDone.map(e => `${e.displayName}：${e.result}`).join('；')}`);
-                }
-                if (p.diagnosisId) {
-                    const diagnosis = caseData.diagnosisOptions.find(d => d.id === p.diagnosisId);
-                    supplements.push(`值班医师诊断：${diagnosis ? diagnosis.label : p.diagnosisId}`);
-                }
-                if (p.inSurgery && p.surgeryState) {
-                    supplements.push(`手术中：${p.surgeryState.displayName}（预计 ${formatTime(p.surgeryState.completeAt)} 回床）`);
-                }
-                if (Array.isArray(p.surgeryHistory) && p.surgeryHistory.length) {
-                    supplements.push(`手术记录：${p.surgeryHistory.map(s => `${s.completedAt} ${s.summary}`).join('；')}`);
-                }
-                html += `<section class="chart-supplement"><h3>本次就诊补充</h3>
-                    ${supplements.length ? supplements.map(text => `<p>${escapeHtml(text)}</p>`).join('') : '<p>暂无补充记录。</p>'}
-                </section>
-                ${chart.sourceNote ? `<p class="chart-source">资料来源：${escapeHtml(chart.sourceNote)}</p>` : ''}
-                <p class="chart-disclaimer">虚构教学病例 · 非真实诊疗建议</p>`;
-                body.innerHTML = html;
-                body.querySelectorAll('[data-chart-type]').forEach(button => {
-                    button.addEventListener('click', () => renderChart(button.dataset.chartType, body));
-                });
-                applyStaggerEntrance(body, '.chart-section', 8);
-            }
+            });
+            if (animate) applyStaggerEntrance(body, '.chart-section', 8);
+        }
 
+        function openFullChart(patientId) {
+            const p = gameState.patients.find(pp => pp.uid === patientId);
+            if (!p) return;
+            const sidebar = document.getElementById('patientHistory');
+            if (sidebar?.dataset.patientId === p.uid && sidebar.getClientRects().length) {
+                sidebar.focus({ preventScroll: true });
+                sidebar.scrollIntoView({ block: 'nearest' });
+                return;
+            }
             const title = `完整病历 · ${p.name} · ${getSlotLabel(p.slotKey)}`;
             showModalHTML(`
                 <div class="modal-header"><h2>${escapeHtml(title)}</h2>
@@ -1100,7 +1179,7 @@
                 <div class="modal-body" id="fullChartBody"></div>
                 <div class="modal-actions"><button class="btn-secondary" id="fullChartClose">关闭</button></div>
             `);
-            renderChart(defaultType, document.getElementById('fullChartBody'));
+            renderPatientChart(p, document.getElementById('fullChartBody'), undefined, true);
             document.getElementById('fullChartClose').addEventListener('click', closeModal);
             document.getElementById('modalClose').addEventListener('click', closeModal);
         }

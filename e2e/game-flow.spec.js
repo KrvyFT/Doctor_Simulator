@@ -189,6 +189,7 @@ test('outpatient finish diagnosis scores in real time, shows detail modal, and r
     const returnNotif = page.locator('.notification-card[data-notif-type="return_urgent"]').first();
     await expect(returnNotif).toBeVisible();
     await expect(returnNotif).toContainText('病情恶化返院');
+    await expect(returnNotif).toContainText('基础分 -50');
     await expect(returnNotif).toContainText(beforeFinish.name);
 
     // Clicking urgent return notification jumps directly to returned patient with retained diagnosis
@@ -499,6 +500,7 @@ test('first-time department selection prompts tutorial, runs spotlight tour, tog
     await page.locator('#btnExam').click();
     await expect(page.locator('.modal-hint-banner')).toBeVisible();
     await page.locator('[data-exam-id]').first().click();
+    await page.locator('#examConfirm').click();
     await expect(page.locator('.tutorial-step-count')).toHaveText('6 / 10');
     const penalizedByTutorial = await page.evaluate(() => Boolean(gameState.usedHintsThisShift));
     expect(penalizedByTutorial).toBe(false);

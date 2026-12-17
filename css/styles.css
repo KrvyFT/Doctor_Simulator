@@ -682,6 +682,7 @@
             border: 2px solid rgba(255, 255, 255, 0.3);
         }
         .rating-pointer {
+            transition-property: none;
             position: absolute;
             top: -5px;
             transform: translateX(-50%);
@@ -690,7 +691,6 @@
             background: #fff;
             border-radius: 3px;
             box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
-            transition: transform 0.36s var(--ease-out-strong);
         }
         .rating-scale {
             display: flex;
@@ -698,9 +698,15 @@
             font-size: 10px;
             font-weight: 600;
             color: rgba(255, 255, 255, 0.8);
-            padding: 0 2px;
+            margin-inline: 2px;
+        }
+        .rating-scale span {
+            display: flex;
+            justify-content: center;
+            width: 0;
         }
         .rating-current {
+            min-width: 6em;
             font-size: 12px;
             font-weight: 700;
             text-align: center;
@@ -1670,18 +1676,68 @@
             white-space: pre-line;
         }
         .chart-supplement {
+            container-type: inline-size;
             margin-top: 14px;
-            padding: 12px;
             border: 1px solid var(--line);
-            border-radius: var(--radius-md);
-            background: var(--panel);
+            border-radius: 12px;
+            background: var(--surface);
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
         }
         .chart-supplement h3 {
-            margin-bottom: 6px;
-            font-size: 14px;
+            padding: 9px 12px;
+            background: var(--bg);
+            border-radius: 12px 12px 0 0;
+            font-size: 15px;
         }
-        .chart-supplement p + p {
-            margin-top: 5px;
+        .chart-supplement > section,
+        .chart-supplement > p {
+            padding: 10px 12px;
+            border-top: 1px solid var(--line);
+        }
+        .chart-supplement h4 {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            color: var(--active-text);
+            margin-bottom: 4px;
+        }
+        .chart-supplement h4 span,
+        .chart-example,
+        .chart-supplement > p {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 400;
+        }
+        .chart-results > div {
+            display: grid;
+            grid-template-columns: 46% minmax(0, 1fr);
+            align-items: baseline;
+            gap: 2px 12px;
+            padding: 7px 0;
+        }
+        .chart-results > div + div {
+            border-top: 1px solid var(--bg);
+        }
+        .chart-results > div:last-child {
+            padding-bottom: 0;
+        }
+        .chart-results dt {
+            font-weight: 600;
+        }
+        .chart-results dd,
+        .chart-supplement p {
+            white-space: pre-line;
+        }
+        .chart-operations > div {
+            grid-template-columns: 4em minmax(0, 1fr);
+            font-variant-numeric: tabular-nums;
+        }
+        @container (max-width: 280px) {
+            .chart-results > div {
+                grid-template-columns: minmax(0, 1fr);
+            }
         }
         .chart-disclaimer {
             margin-top: 12px;
@@ -3491,6 +3547,26 @@
             color: var(--muted);
             font-weight: 600;
         }
+        .score-receipt {
+            margin: 12px 0;
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+        }
+        .score-receipt div {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 4px 0;
+        }
+        .score-receipt strong {
+            color: var(--active-text);
+        }
+        .score-receipt p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 6px;
+        }
         .completeness-list {
             display: flex;
             flex-direction: column;
@@ -4297,4 +4373,319 @@
         html.reduce-motion .pharmacy-row::before,
         html.reduce-motion .treatment-choice-card::before {
             display: none !important;
+        }
+
+        /* Wide duty desk: current patient | clinical actions + beds | formal chart. */
+        .patient-workbench {
+            display: contents;
+        }
+        .patient-history {
+            display: none;
+        }
+
+        /* Keep the notification stack between the department and the clock.
+           A shared grid row prevents incoming messages from moving the controls. */
+        @media (min-width: 1024px) {
+            body.screen-game-active .app-root {
+                width: 100%;
+                max-width: 1200px;
+            }
+            .game-shell {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto minmax(480px, 1fr) auto;
+                flex: none;
+                width: 100%;
+                height: 100dvh;
+                padding-inline: 16px;
+            }
+            .game-header, .notification-band {
+                grid-area: 1 / 1;
+                background: transparent;
+            }
+            .game-header {
+                padding-inline: 0;
+                border-bottom: 1px solid var(--line);
+            }
+            .notification-band {
+                justify-self: center;
+                width: min(420px, 45%);
+                border: 0;
+                padding: 6px 0;
+            }
+            .notification-card {
+                padding-block: 5px;
+                border-radius: 14px;
+            }
+            .main-hud {
+                padding-inline: 0;
+            }
+            .left-narrative {
+                max-height: none;
+                flex-basis: 48%;
+                max-width: 48%;
+            }
+            .right-slots {
+                overflow-y: auto;
+                gap: 20px;
+                padding: 4px;
+            }
+            .slot-section {
+                flex: 1 0 auto;
+                display: flex;
+                flex-direction: column;
+                max-height: 320px;
+            }
+            .slot-section h3 {
+                font-size: 15px;
+                color: var(--ink);
+                margin-bottom: 10px;
+            }
+            .slot-grid {
+                flex: 1;
+                grid-auto-rows: 1fr;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+            }
+            .slot-grid.night-op-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .slot-cell {
+                min-height: clamp(88px, 11dvh, 116px);
+                border-radius: 12px;
+            }
+            .slot-cell.empty-slot {
+                background: var(--panel);
+                border-width: 1px;
+                font-size: 13px;
+            }
+            .slot-cell .slot-name {
+                font-size: 14px;
+            }
+            .slot-cell .slot-label {
+                font-size: 12px;
+            }
+            .hud-bottom-dock, .bottom-rating-bar {
+                flex-direction: row;
+                align-items: center;
+                gap: 20px;
+            }
+            .hud-bottom-dock {
+                padding: 0 0 14px;
+            }
+            .bottom-rating-bar {
+                flex: 1;
+                min-height: 60px;
+                border-radius: 14px;
+            }
+            .rating-current {
+                white-space: nowrap;
+                font-size: 15px;
+            }
+            .hud-menu-item {
+                font-size: 13px;
+                min-height: 42px;
+            }
+        }
+
+        @supports (grid-template-columns: subgrid) {
+            @media (min-width: 1440px) {
+                body.screen-game-active .app-root {
+                    max-width: 1680px;
+                }
+                .main-hud {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) 320px minmax(350px, 23%) minmax(0, 1.1fr);
+                    grid-template-rows: minmax(0, 1fr);
+                    gap: 16px;
+                    padding-block: 16px;
+                }
+                .main-hud > .left-narrative {
+                    grid-column: 1 / 3;
+                    grid-row: 1;
+                    display: grid;
+                    grid-template-columns: subgrid;
+                    grid-template-rows: minmax(0, 1fr);
+                    max-width: none;
+                    min-width: 0;
+                    min-height: 0;
+                    max-height: none;
+                    padding: 0;
+                    background: none;
+                    border: 0;
+                    border-radius: 0;
+                    overflow: visible;
+                }
+                .main-hud #narrativeScroll,
+                .main-hud .patient-workbench,
+                .main-hud > .right-slots,
+                .patient-history {
+                    min-width: 0;
+                    background: var(--panel);
+                    border: 1px solid var(--line);
+                    border-radius: 16px;
+                }
+                .main-hud #narrativeScroll:only-child {
+                    grid-column: 1 / -1;
+                }
+                .main-hud #narrativeScroll {
+                    grid-column: 1;
+                    grid-row: 1;
+                    padding: 14px 12px;
+                    overflow-wrap: anywhere;
+                    scrollbar-gutter: stable;
+                }
+                .main-hud .patient-workbench {
+                    display: block;
+                    grid-column: 2;
+                    grid-row: 1;
+                    padding: 14px 12px;
+                    overflow-y: auto;
+                }
+                .main-hud .narrative-title {
+                    font-size: 20px;
+                }
+                .main-hud .info-block h4,
+                .patient-history .chart-section h3 {
+                    font-size: 13px;
+                    color: var(--active-text);
+                }
+                .patient-history .chart-section p,
+                .main-hud .action-buttons button {
+                    font-size: 14px;
+                }
+                .main-hud .workflow-progress-strip {
+                    margin-top: 0;
+                }
+                .main-hud .action-buttons {
+                    gap: clamp(10px, 1.8dvh, 20px) 8px;
+                }
+                .main-hud .action-buttons button {
+                    min-height: clamp(44px, 6dvh, 58px);
+                    border-radius: 12px;
+                }
+                .main-hud .info-block {
+                    padding: 12px 0;
+                    background: transparent;
+                    border: 0;
+                    border-top: 1px solid var(--line);
+                    border-radius: 0;
+                }
+                .main-hud .info-block p {
+                    font-size: 14px;
+                    line-height: 1.75;
+                }
+                .main-hud .narrative-quote {
+                    margin-block: 16px;
+                    line-height: 1.65;
+                }
+                .main-hud > .right-slots {
+                    grid-column: 3;
+                    grid-row: 1;
+                    min-width: 0;
+                    padding: 14px;
+                }
+                .patient-history {
+                    display: flex;
+                    flex-direction: column;
+                    grid-column: 4;
+                    grid-row: 1;
+                    padding: 14px 12px;
+                }
+                .patient-history:focus {
+                    outline: 2px solid var(--active);
+                    outline-offset: 2px;
+                }
+                .patient-history-header {
+                    flex: none;
+                    border-bottom: 1px solid var(--line);
+                    padding-bottom: 8px;
+                    margin-bottom: 8px;
+                    overflow-wrap: anywhere;
+                }
+                .patient-history-header h2 {
+                    font-size: 17px;
+                    line-height: 1.35;
+                }
+                .patient-history-header p,
+                .patient-history-empty {
+                    font-size: 13px;
+                    color: var(--muted);
+                    line-height: 1.55;
+                }
+                .patient-history-body {
+                    min-height: 0;
+                    overflow-y: auto;
+                    overflow-wrap: anywhere;
+                    overscroll-behavior: contain;
+                    scrollbar-gutter: stable;
+                    padding-right: 6px;
+                }
+            }
+        }
+
+        .exam-panel {
+            width: min(100%, 840px);
+            max-width: 840px;
+            height: 85dvh;
+        }
+        .exam-panel .pharmacy-search {
+            flex: none;
+            margin-bottom: 0;
+            border-radius: 12px;
+        }
+        .exam-group h3 {
+            font-size: 15px;
+            margin: 8px 0;
+        }
+        .exam-group + .exam-group {
+            margin-top: 18px;
+        }
+        .exam-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+            gap: 7px;
+        }
+        .exam-grid button {
+            margin: 0;
+            text-align: left;
+            color: var(--ink);
+            border-radius: 12px;
+            padding: 9px;
+            gap: 7px;
+        }
+        .exam-grid button[hidden] {
+            display: none;
+        }
+        .exam-grid button::before {
+            content: '';
+            flex: 0 0 16px;
+            height: 16px;
+            border: 1px solid var(--line);
+            border-radius: 5px;
+            text-align: center;
+            line-height: 16px;
+        }
+        .exam-grid .selected::before {
+            content: '✓';
+            background: var(--active-text);
+            border-color: var(--active-text);
+            color: white;
+        }
+        .exam-grid .option-right-tags {
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .exam-panel .modal-actions {
+            flex-wrap: nowrap;
+        }
+        #examConfirm {
+            flex: 1;
+            padding-inline: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+        #examEmpty {
+            color: var(--muted);
+            padding: 24px 0;
+            text-align: center;
         }

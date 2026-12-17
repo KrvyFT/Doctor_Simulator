@@ -104,74 +104,138 @@
             return uniqueList;
         }
 
+        function normalizeExamText(text) {
+            return text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+        }
+
+        function matchesExam(fields, query) {
+            // Match ordered fragments such as “肾超” without requiring adjacent characters.
+            return fields.some(field => {
+                let offset = 0;
+                for (const char of query) {
+                    const index = field.indexOf(char, offset);
+                    if (index < 0) return false;
+                    offset = index + 1;
+                }
+                return true;
+            });
+        }
+
+        function getExamGroups(patient, showHint) {
+            const checks = getDeduplicatedChecksForPatient(patient, getRecommendedExamIdsForHint(patient.caseData));
+            const cases = getCasePool(gameState.department);
+            for (const entry of checks) {
+                const { chk, aliasIds } = entry;
+                // Count each case once even if it references multiple IDs for the same test.
+                entry.frequency = cases.filter(c => c.exams?.some(e => aliasIds.includes(e.id))).length;
+                entry.fields = [chk.displayName, chk.pinyinInitials || '', ...aliasIds].map(normalizeExamText);
+                entry.minutes = getActionMinutes(chk.timeCost);
+            }
+            checks.sort((a, b) => (showHint && Number(b.isRec) - Number(a.isRec)) || b.frequency - a.frequency);
+            return [
+                { title: getDeptName(gameState.department) + '常见检查', items: checks.filter(e => e.frequency >= 2) },
+                { title: '其他一般检查', items: checks.filter(e => e.frequency < 2) }
+            ];
+        }
+
         function openExamModal(patientId) {
             const p = gameState.patients.find(pp => pp.uid === patientId);
-            if (!p || p.inSurgery) return;
+            if (!p || p.inSurgery || p.status !== 'active') return;
             const showHint = isClinicalHintActive('exam');
-            const isTempTutorialHint = !gameState.settings.hintsEnabled && showHint;
-            const recIds = getRecommendedExamIdsForHint(p.caseData);
-            const uniqueChecks = getDeduplicatedChecksForPatient(p, recIds);
-            const orderedChecks = showHint && recIds.length > 0
-                ? [...uniqueChecks].sort((a, b) => Number(b.isRec) - Number(a.isRec))
-                : uniqueChecks;
-            const remainingRec = uniqueChecks.filter(item => item.isRec && !item.isDone).length;
-            const totalRec = uniqueChecks.filter(item => item.isRec).length;
-            const hintBannerHtml = showHint
-                ? `<div class="modal-hint-banner">${isTempTutorialHint ? '教学指引：' : '临床提示：'}${totalRec > 0
-                    ? (remainingRec > 0 ? `本病例推荐完善 ${totalRec} 项关键检查（已置顶标出，剩余 ${remainingRec} 项）。` : '本病例推荐检查均已完成。')
-                    : '本病例暂无必做辅助检查，可按需选择或直接关闭。'}</div>`
-                : '';
-
-            let html = `<div class="modal-header"><h2>开具检查 · ${p.name}</h2>
-        <button class="modal-close" id="modalClose">×</button></div>
-        <div class="modal-body">${hintBannerHtml}`;
-            orderedChecks.forEach(item => {
-                const chk = item.chk;
-                const done = item.isDone;
-                const isRec = showHint && item.isRec;
-                html += `<div class="short-list-option ${isRec ? 'hint-highlight' : ''}" data-exam-id="${chk.id}" style="cursor:pointer;">
-          <span>${chk.displayName}（${chk.timeCost} 分钟）</span>
-          <span class="option-right-tags">
-            ${done ? '<span style="color:var(--ok);font-weight:700;">已做</span>' : ''}
-            ${isRec ? '<span class="hint-badge">提示</span>' : ''}
-          </span>
-        </div>`;
-            });
-            html += `</div><div class="modal-actions"><button class="btn-secondary" id="examClose">关闭</button></div>`;
+            const groups = getExamGroups(p, showHint);
+            const checks = groups.flatMap(g => g.items);
+            const remaining = checks.filter(e => e.isRec && !e.isDone).length;
+            const selected = new Set();
+            const hint = showHint ? `<div class="modal-hint-banner">${gameState.settings.hintsEnabled ? '临床提示' : '教学指引'} · ${remaining ? '还有 ' + remaining + ' 项推荐检查，已在各组内标出。' : '当前没有待做的推荐检查。'}</div>` : '';
             if (typeof notifyTutorialAction === 'function') notifyTutorialAction('exam_modal_open');
-            showModalHTML(html);
+            showModalHTML(`
+                <div class="modal-header"><h2>开具检查 · ${escapeHtml(p.name)}</h2>
+                    <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
+                <input type="search" class="pharmacy-search" id="examSearch" aria-label="搜索检查"
+                    placeholder="搜索检查名称、英文缩写或拼音首字母" autocomplete="off">
+                <div class="modal-body" id="examList">${hint}
+                    ${groups.map(group => `<section class="exam-group">
+                        <h3>${escapeHtml(group.title)}</h3>
+                        <div class="exam-grid">${group.items.map(entry => {
+                            const { chk, isDone, minutes } = entry;
+                            const marked = showHint && entry.isRec && !isDone;
+                            return `<button class="short-list-option ${marked ? 'hint-highlight' : ''}"
+                                data-exam-id="${chk.id}" aria-pressed="false" ${isDone ? 'disabled' : ''}>
+                                <span>${escapeHtml(chk.displayName)}</span>
+                                <span class="option-right-tags">${marked ? '<span class="hint-badge">提示</span>' : ''}
+                                    ${isDone ? '已做' : minutes + ' 分钟'}</span>
+                            </button>`;
+                        }).join('')}</div>
+                    </section>`).join('')}
+                    <p id="examEmpty" hidden>没有匹配的检查，试试更短的关键词。</p>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-ghost" id="examClose">取消</button>
+                    <button class="btn-primary" id="examConfirm" disabled aria-live="polite">确认开具 · 0 项 · 0 分钟</button>
+                </div>`, { panelClass: 'exam-panel' });
+            const list = document.getElementById('examList');
+            const search = document.getElementById('examSearch');
+            const confirm = document.getElementById('examConfirm');
+            const buttons = list.querySelectorAll('[data-exam-id]');
             document.getElementById('modalClose').addEventListener('click', closeModal);
             document.getElementById('examClose').addEventListener('click', closeModal);
-            document.querySelectorAll('[data-exam-id]').forEach(el => {
-                el.addEventListener('click', () => {
-                    const examId = el.dataset.examId;
-                    const entry = uniqueChecks.find(item => item.chk.id === examId);
-                    if (entry && entry.isDone) return;
-                    if (p.examsDone.find(e => e.id === examId)) return;
-                    const chk = CHECKS.find(c => c.id === examId);
-                    const aliasIds = entry ? entry.aliasIds : [examId];
-                    const caseExam = p.caseData.exams?.find(ce => aliasIds.includes(ce.id));
-                    const recordedId = caseExam ? caseExam.id : examId;
-                    const resultText = caseExam ? caseExam.result : '检查结果已回报（示例）';
-                    p.examsDone.push({ id: recordedId, displayName: chk.displayName, result: resultText,
-                        timeCost: chk.timeCost });
-                    if (typeof notifyTutorialAction === 'function') notifyTutorialAction('exam_submitted');
-                    closeModal();
-                    advanceTime(chk.timeCost, 'exam');
-                    pushNotification('lab', p.uid, p.slotKey, chk.displayName + ' 结果已回');
-                    if (gameState.screen === 'game') saveGame();
-                    // Update label/complexity if relevant
-                    if (p.caseData.faceProgression && p.examsDone.length > 2) {
-                        const fp = p.caseData.faceProgression;
-                        const cp = p.caseData.complexityProgression;
-                        if (cp && cp[0] && p.complexity > cp[0]) {
-                            p.complexity = Math.max(-100, cp[0]);
-                            p.faceId = fp[1] || fp[0];
-                        }
-                    }
-                    renderHUD();
+            buttons.forEach((button, index) => {
+                const entry = checks[index];
+                button.addEventListener('click', () => {
+                    if (selected.has(entry)) selected.delete(entry);
+                    else selected.add(entry);
+                    button.classList.toggle('selected', selected.has(entry));
+                    button.setAttribute('aria-pressed', String(selected.has(entry)));
+                    const minutes = [...selected].reduce((sum, item) => sum + item.minutes, 0);
+                    confirm.disabled = !selected.size;
+                    confirm.textContent = `确认开具 · ${selected.size} 项 · ${minutes} 分钟`;
                 });
             });
+            search.addEventListener('input', () => {
+                const query = normalizeExamText(search.value);
+                buttons.forEach((button, index) => {
+                    button.hidden = !matchesExam(checks[index].fields, query);
+                });
+                list.querySelectorAll('.exam-group').forEach(group => {
+                    group.hidden = !group.querySelector('button:not([hidden])');
+                });
+                document.getElementById('examEmpty').hidden = !!list.querySelector('button:not([hidden])');
+                list.scrollTop = 0;
+            });
+            confirm.addEventListener('click', () => {
+                if (!selected.size || p.status !== 'active' || p.inSurgery) return;
+                if (typeof notifyTutorialAction === 'function') notifyTutorialAction('exam_submitted');
+                closeModal();
+                submitExams(p, selected);
+            });
+        }
+
+        function submitExams(p, selected) {
+            const completed = [];
+            // Advance in selection order so rounding, patient progression and handoff
+            // follow the same rules as ordering each test separately.
+            for (const { chk, aliasIds } of selected) {
+                if (gameState.screen !== 'game' || p.status !== 'active' || p.inSurgery) break;
+                if (p.examsDone.some(e => aliasIds.includes(e.id))) continue;
+                const exam = p.caseData.exams?.find(e => aliasIds.includes(e.id));
+                p.examsDone.push({ id: exam?.id || chk.id, displayName: chk.displayName,
+                    result: exam?.result ?? '检查结果已回报（示例）', timeCost: chk.timeCost });
+                completed.push(chk.displayName);
+                advanceTime(chk.timeCost, 'exam');
+                if (gameState.screen !== 'game') return;
+                const fp = p.caseData.faceProgression;
+                const cp = p.caseData.complexityProgression;
+                if (fp && p.examsDone.length > 2 && cp?.[0] && p.complexity > cp[0]) {
+                    p.complexity = Math.max(-100, cp[0]);
+                    p.faceId = fp[1] || fp[0];
+                }
+            }
+            if (!completed.length) return;
+            const summary = completed.length === 1 ? completed[0] : completed.length + ' 项检查';
+            pushNotification('lab', p.uid, p.slotKey, summary + ' 结果已回' +
+                (completed.length < selected.size ? '，其余检查已停止' : ''));
+            saveGame();
+            renderHUD();
         }
 
         function openDiagnosisModal(patientId) {

@@ -152,7 +152,7 @@
                 actionKey: 'exam_submitted',
                 tempHintKind: 'exam',
                 pointerLabel: '点这里开检查',
-                taskPrompt: '点击高亮的「开具检查」，选择一项检查并提交（教学提示不扣分）',
+                taskPrompt: '点击高亮的「开具检查」，勾选一项或多项检查后点击「确认开具」（教学提示不扣分）',
                 bodyHtml: `
                     <ul class="tutorial-bullet-list">
                         <li><strong>检查权重</strong>：辅助检查占单次诊断完整性 <strong>20 分</strong>，结果会补充在患者详情与完整病历中。</li>
@@ -1786,6 +1786,10 @@
             if (prevScrollEl) {
                 mobileUIState.lastScrollTop = prevScrollEl.scrollTop || 0;
             }
+            const previousHistory = document.getElementById('patientHistory');
+            const previousChart = document.getElementById('patientHistoryBody');
+            const historyType = previousChart?.dataset.chartType;
+            const historyScrollTop = previousChart?.scrollTop || 0;
             const shiftLabel = gameState.shiftType === 'day' ? '白班' : '夜班';
             const deptName = getDeptName(gameState.department);
             const p = getSelectedPatient();
@@ -1871,7 +1875,6 @@
             ${clinicalHintHtml}
             <div class="narrative-quote">${p.caseData.patientStatement || p.caseData.chiefComplaint}</div>
             <div class="info-block"><h4>病历</h4><p>${p.caseData.medicalRecord}</p></div>
-            <div class="info-block"><h4>患者自述</h4><p>${p.caseData.patientStatement}</p></div>
             ${p.hasSeenPhysicalExam?'<div class="info-block"><h4>查体</h4><p>'+p.caseData.physicalExam+'</p></div>':`<button class="btn-ghost btn-physical-exam${pendingClassFor('btnPhysicalExam')}" id="btnPhysicalExam" style="font-size:12px;" ${lockAttr}>${pointerTagFor('btnPhysicalExam')}查体（10分钟）</button>`}
             ${p.examsDone.length>0?'<div class="info-block"><h4>检查结果</h4>' + p.examsDone.map(e=>'<p>· '+e.displayName+'：'+e.result+'</p>').join('') + '</div>':''}
             ${p.diagnosisId?'<div class="info-block"><h4>诊断</h4><p>' + (p.caseData.diagnosisOptions.find(d=>d.id===p.diagnosisId)?.label||p.diagnosisId) + (p.diagnosisCorrect===true?'（已确认）':'（有误）') + '</p></div>':''}
@@ -1879,6 +1882,7 @@
             <div class="complexity-display">复杂度 ${p.complexity}</div>
             ${criticalCountdownHtml}
           </div>
+          <div class="patient-workbench">
           ${workflowProgressHtml}
           <div class="action-buttons ${isFreshOpen ? 'actions-entering' : ''}" id="patientActionButtons">
             <button class="btn-secondary${pendingClassFor('btnExam')}" id="btnExam" ${lockAttr}>${pointerTagFor('btnExam')}开具检查</button>
@@ -1890,11 +1894,12 @@
             <button class="btn-ghost" id="btnFullChart">查看完整病历</button>
             <button class="btn-ghost${pendingClassFor('btnTransfer')}" id="btnTransfer" ${lockAttr}>${pointerTagFor('btnTransfer')}收治入院/转床</button>
             ${exitActionBtn}
+          </div>
           </div>`;
             } else {
                 narrativeHtml = `<div class="narrative-scroll" id="narrativeScroll">
           <div class="narrative-title">请选择患者</div>
-          <div class="info-block"><p>点击右侧诊室/病床格子查看患者详情并处理。</p></div>
+          <div class="info-block"><p>点击诊室或病床格子查看患者详情并处理。</p></div>
         </div>`;
             }
             const opIndices = gameState.shiftType === 'night' ? [1, 2] : [1, 2, 3, 4, 5, 6];
@@ -1936,6 +1941,13 @@
               <div class="slot-section"><h3>${gameState.shiftType === 'night' ? '急诊留观' : '门诊'}</h3><div class="slot-grid ${gameState.shiftType === 'night' ? 'night-op-grid' : ''}">${opIndices.map(i=>renderSlotCell('op-'+String(i).padStart(2,'0'), getPatientBySlot('op-'+String(i).padStart(2,'0')), i)).join('')}</div></div>
               <div class="slot-section"><h3>病房</h3><div class="slot-grid">${[1,2,3,4,5,6].map(i=>renderSlotCell('wd-'+String(i).padStart(2,'0'), getPatientBySlot('wd-'+String(i).padStart(2,'0')), i)).join('')}</div></div>
             </div>
+            <aside class="patient-history" id="patientHistory" data-patient-id="${p ? escapeHtml(p.uid) : ''}" aria-labelledby="patientHistoryHeading" tabindex="-1">
+              <div class="patient-history-header">
+                <h2 id="patientHistoryHeading">历史病历</h2>
+                ${p ? `<p>${escapeHtml(p.name)} · ${escapeHtml(getSlotLabel(p.slotKey))}</p>` : ''}
+              </div>
+              <div class="patient-history-body" id="patientHistoryBody">${p ? '' : '<p class="patient-history-empty">选择患者后，在这里查看门急诊与入院记录。</p>'}</div>
+            </aside>
           </div>
           <div class="hud-bottom-dock ${dockHiddenInitial ? 'dock-hidden' : ''}" id="hudBottomDock" ${dockHiddenInitial ? 'aria-hidden="true"' : ''}>
             <div class="bottom-rating-bar">
@@ -1943,7 +1955,7 @@
                 <div class="rating-track"><div class="rating-pointer" id="ratingPointer"></div></div>
                 <div class="rating-scale"><span>100</span><span>50</span><span>0</span><span>−50</span><span>−100</span></div>
               </div>
-              <div class="rating-current" id="ratingCurrent">当前 +100</div>
+              <div class="rating-current" id="ratingCurrent">当班 +100</div>
             </div>
             <div class="hud-more-control" id="hudMoreControl">
               <div class="hud-more-menu ${mobileUIState.moreMenuOpen ? 'open' : ''}" id="hudMoreMenu" role="menu">
@@ -1976,6 +1988,12 @@
             const scrollEl = document.getElementById('narrativeScroll');
             if (scrollEl && p && mobileUIState.lastRenderedPatientId === p.uid) {
                 scrollEl.scrollTop = mobileUIState.lastScrollTop || 0;
+            }
+            if (p) {
+                const chartBody = document.getElementById('patientHistoryBody');
+                const sameChart = previousHistory?.dataset.patientId === p.uid;
+                renderPatientChart(p, chartBody, sameChart ? historyType : undefined);
+                if (sameChart) chartBody.scrollTop = historyScrollTop;
             }
             if (backdrop) {
                 backdrop.addEventListener('click', () => closeMobileDrawer(false));

@@ -475,9 +475,10 @@
                 if (n.type === 'finish_diag' && n.meta?.report) {
                     const rep = n.meta.report;
                     nameLine = `${escapeHtml(n.name)} · 诊断完整性 ${rep.totalScore}分（${escapeHtml(rep.grade)}）`;
-                    const rSign = rep.ratingDelta > 0 ? '+' : '';
-                    const sSign = rep.scoreDelta > 0 ? '+' : '';
-                    bodyText = `已出院 · 当班 ${rSign}${rep.ratingDelta} / 总分 ${sSign}${rep.scoreDelta} · 点击查看明细`;
+                    bodyText = rep.receipt ? receiptSummary(rep.receipt) :
+                        `完整性奖惩 · 当班 ${signedPoints(rep.ratingDelta)} / 基础分 ${signedPoints(rep.scoreDelta)}`;
+                } else if (n.meta?.receipt) {
+                    nameLine = `${escapeHtml(n.name)} · 已办理出院`;
                 } else if (n.type === 'return_urgent') {
                     const slotText = n.slotKey === 'waiting' ? '候诊队列' : getSlotLabel(n.slotKey);
                     nameLine = `${escapeHtml(n.name)} · ${escapeHtml(slotText)}`;
@@ -516,6 +517,15 @@
         function handleNotifClick(notifId) {
             const notif = gameState.notifications.find(n => n.id === notifId);
             if (!notif) return;
+            if (notif.meta?.receipt) {
+                dismissNotification(notifId, false);
+                showModalHTML(`
+                    <div class="modal-header"><h2>出院结算 · ${escapeHtml(notif.name)}</h2>
+                        <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
+                    <div class="modal-body">${renderDischargeReceipt(notif.meta.receipt)}</div>`);
+                document.getElementById('modalClose')?.addEventListener('click', closeModal);
+                return;
+            }
             if (notif.type === 'finish_diag') {
                 const report = notif.meta?.report ||
                     gameState.patients.find(p => p.uid === notif.patientId)?.lastCompletenessReport;

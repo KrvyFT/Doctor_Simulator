@@ -1,4 +1,4 @@
-        function calculateShiftRating() {
+        function getRawShiftRating() {
             const activePatients = gameState.patients.filter(p => p.status === 'active');
             const mistakePenalty = -6 * gameState.wrongDiagnoses - 5 * gameState.wrongTreatments;
             const deathPenalty = -18 * gameState.deaths;
@@ -9,8 +9,7 @@
             if (activePatients.length === 0) {
                 const rawEmpty = 100 + mistakePenalty + deathPenalty + unstablePenalty +
                     consultRelief + careBonus + completenessAdjustment;
-                gameState.shiftRating = Math.max(-100, Math.min(100, Math.round(rawEmpty)));
-                return gameState.shiftRating;
+                return Math.round(rawEmpty);
             }
             const avgComplexity = activePatients.reduce((sum, p) => sum + (p.complexity || 0), 0) / activePatients
                 .length;
@@ -19,7 +18,11 @@
             const timePressure = -Math.floor(occupancy * 15);
             const raw = 100 + load + timePressure + mistakePenalty + deathPenalty + unstablePenalty + consultRelief +
                 careBonus + completenessAdjustment;
-            gameState.shiftRating = Math.max(-100, Math.min(100, Math.round(raw)));
+            return Math.round(raw);
+        }
+
+        function calculateShiftRating() {
+            gameState.shiftRating = Math.max(-100, Math.min(100, getRawShiftRating()));
             return gameState.shiftRating;
         }
 
@@ -28,19 +31,21 @@
             const percent = ((100 - rating) / 200) * 100;
             const pointer = document.getElementById('ratingPointer');
             if (pointer) {
-                pointer.style.transform = `translateX(${percent}%)`;
+                pointer.style.left = `${percent}%`;
             }
             const label = document.getElementById('ratingCurrent');
             if (label) {
-                label.textContent = `当前 ${rating > 0 ? '+' : ''}${rating}`;
+                label.textContent = `当班 ${rating > 0 ? '+' : ''}${rating}`;
             }
         }
 
         // ========== TIME & PATIENT PROGRESSION ==========
+        function getActionMinutes(minutes) {
+            return Math.ceil(minutes * getTimeMultiplier(gameState.difficulty) / 5) * 5;
+        }
+
         function advanceTime(deltaMinutes, actionType) {
-            const diff = gameState.difficulty;
-            const multi = getTimeMultiplier(diff);
-            const adjustedDelta = Math.ceil((deltaMinutes * multi) / 5) * 5;
+            const adjustedDelta = getActionMinutes(deltaMinutes);
             const oldMinutes = gameState.gameMinutes;
             let newMinutes = oldMinutes + adjustedDelta;
 
@@ -293,6 +298,11 @@
             renderScreen();
         }
 
+        function getScoreMultiplier() {
+            const difficulty = getDifficultyMultiplier(gameState.difficulty);
+            return gameState.usedHintsThisShift || gameState.runFlags.usedHints ? difficulty * 0.55 : difficulty;
+        }
+
         function calculateScore() {
             const raw = 1000 +
                 50 * gameState.correctDiagnoses +
@@ -310,11 +320,7 @@
                 GameScoring.getReturnHospitalPenalty(gameState.returnHospitalCount) +
                 GameScoring.getSurgeryScoreDelta(gameState) +
                 Math.floor(gameState.shiftRating || 0);
-            let multiplier = getDifficultyMultiplier(gameState.difficulty);
-            if (gameState.usedHintsThisShift || gameState.runFlags.usedHints) {
-                multiplier *= 0.55;
-            }
-            gameState.score = Math.floor(raw * multiplier);
+            gameState.score = Math.floor(raw * getScoreMultiplier());
             if (gameState.score < 0) gameState.score = 0;
             return gameState.score;
         }
